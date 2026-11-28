@@ -1,6 +1,8 @@
-import { useEffect } from 'react';
-import { EditorContent, useEditor, type JSONContent } from '@tiptap/react';
+import { useEffect, useState } from 'react';
+import { EditorContent, useEditor, type Editor, type JSONContent } from '@tiptap/react';
 import type { TemplateTokens } from '@templates';
+import { AddSectionBar } from './blocks/AddSectionBar';
+import { BlockControls } from './blocks/BlockControls';
 import { useEditorStore } from './editor.store';
 import { createEditorExtensions } from './extensions';
 import { countWordsFromDoc, extractOutline } from './serializers';
@@ -14,6 +16,7 @@ interface RichEditorProps {
   tags: string[];
   coverImageUrl?: string | null;
   readOnly?: boolean;
+  onEditorReady?: (editor: Editor | null) => void;
   onTitleChange: (title: string) => void;
   onDocChange: (doc: JSONContent, html: string) => void;
 }
@@ -25,10 +28,12 @@ export function RichEditor({
   tags,
   coverImageUrl,
   readOnly = false,
+  onEditorReady,
   onTitleChange,
   onDocChange,
 }: RichEditorProps) {
   const setStats = useEditorStore((s) => s.setStats);
+  const [, setSelectionTick] = useState(0);
 
   const editor = useEditor({
     extensions: createEditorExtensions(),
@@ -37,6 +42,13 @@ export function RichEditor({
     onCreate: ({ editor: instance }) => {
       const json = instance.getJSON();
       setStats(countWordsFromDoc(json), extractOutline(json));
+      onEditorReady?.(instance);
+    },
+    onDestroy: () => {
+      onEditorReady?.(null);
+    },
+    onSelectionUpdate: () => {
+      setSelectionTick((t) => t + 1);
     },
     onUpdate: ({ editor: instance }) => {
       const json = instance.getJSON();
@@ -56,6 +68,7 @@ export function RichEditor({
   return (
     <div className="space-y-3">
       <EditorToolbar editor={editor} disabled={readOnly} />
+      <BlockControls editor={editor} disabled={readOnly} />
 
       <TemplateScope tokens={tokens}>
         <header className={isCentered ? 'text-center space-y-3 pb-6 border-b' : 'space-y-3 pb-6 border-b'}>
@@ -97,6 +110,8 @@ export function RichEditor({
         <div className="pt-2">
           <EditorContent editor={editor} />
         </div>
+
+        <AddSectionBar editor={editor} disabled={readOnly} />
       </TemplateScope>
     </div>
   );

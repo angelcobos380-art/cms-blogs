@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import type { Editor } from '@tiptap/react';
 import {
+  AlertCircle,
   Bold,
   Code2,
   Heading2,
@@ -46,10 +47,15 @@ export function EditorToolbar({ editor, disabled = false }: EditorToolbarProps) 
     setUploading(true);
     try {
       const uploaded = await mediaApi.upload(file);
+      const caption = window.prompt('Pie de foto (opcional)', '') ?? '';
       editor
         .chain()
         .focus()
-        .setImage({ src: uploaded.url, alt: uploaded.alt ?? file.name })
+        .setImageWithCaption({
+          src: uploaded.url,
+          alt: uploaded.alt ?? file.name,
+          caption: caption.trim(),
+        })
         .run();
       toast.success('Imagen insertada');
     } catch (err) {
@@ -84,7 +90,7 @@ export function EditorToolbar({ editor, disabled = false }: EditorToolbarProps) 
   );
 
   return (
-    <div className="flex flex-wrap items-center gap-1 rounded-xl border bg-[var(--card)] p-1.5 shadow-sm">
+    <div className="flex flex-wrap items-center gap-1 rounded-xl border bg-[var(--card)] p-1.5 shadow-xs">
       {btn('Negrita', editor.isActive('bold'), () => editor.chain().focus().toggleBold().run(), <Bold className="h-4 w-4" />)}
       {btn('Cursiva', editor.isActive('italic'), () => editor.chain().focus().toggleItalic().run(), <Italic className="h-4 w-4" />)}
       {btn('Subrayado', editor.isActive('underline'), () => editor.chain().focus().toggleUnderline().run(), <UnderlineIcon className="h-4 w-4" />)}
@@ -95,14 +101,15 @@ export function EditorToolbar({ editor, disabled = false }: EditorToolbarProps) 
       {btn('Lista con viñetas', editor.isActive('bulletList'), () => editor.chain().focus().toggleBulletList().run(), <List className="h-4 w-4" />)}
       {btn('Lista numerada', editor.isActive('orderedList'), () => editor.chain().focus().toggleOrderedList().run(), <ListOrdered className="h-4 w-4" />)}
       {btn('Cita', editor.isActive('blockquote'), () => editor.chain().focus().toggleBlockquote().run(), <Quote className="h-4 w-4" />)}
+      {btn('Callout', editor.isActive('callout'), () => editor.chain().focus().setCallout('info').run(), <AlertCircle className="h-4 w-4" />)}
       {btn('Bloque de código', editor.isActive('codeBlock'), () => editor.chain().focus().toggleCodeBlock().run(), <Code2 className="h-4 w-4" />)}
       {btn('Divisor', false, () => editor.chain().focus().setHorizontalRule().run(), <Minus className="h-4 w-4" />)}
       <div className="mx-1 h-5 w-px bg-[var(--border)]" />
       {btn('Enlace', editor.isActive('link'), toggleLink, <Link2 className="h-4 w-4" />)}
       <button
         type="button"
-        title="Insertar imagen"
-        aria-label="Insertar imagen"
+        title="Insertar imagen con pie de foto"
+        aria-label="Insertar imagen con pie de foto"
         disabled={uploading}
         onClick={() => fileRef.current?.click()}
         className="inline-flex h-8 items-center gap-1.5 rounded-md px-2 text-xs text-[var(--fg-muted)] hover:bg-[var(--bg-subtle)] hover:text-[var(--fg)] disabled:opacity-50 cursor-pointer"
