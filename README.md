@@ -131,8 +131,6 @@ Desde este **mismo repositorio** se despliegan ambas capas del CMS:
 2. **Panel Admin (`src/`):** en **Vercel** o **Netlify** usando [`vercel.json`](./vercel.json) o [`public/_redirects`](./public/_redirects).
 3. **Sitios públicos consumidores** (ej. un blog en Astro): solo necesitan apuntar su variable `PUBLIC_CMS_BASE_URL` a `https://<tu-cms-api>.onrender.com/api/v1`.
 
-Consulta la guía completa paso a paso en **[DEPLOY.md](./DEPLOY.md)**.
-
 ---
 
 ## Licencia
