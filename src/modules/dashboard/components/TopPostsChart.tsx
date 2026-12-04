@@ -39,7 +39,7 @@ export function TopPostsChart({ posts, totalViews }: TopPostsChartProps) {
                 </div>
                 <div className="h-2 rounded-full bg-[var(--bg-subtle)] overflow-hidden">
                   <div
-                    className="h-full rounded-full bg-[var(--accent)] transition-all"
+                    className="h-full rounded-full bg-[var(--accent)] transition-[width] duration-150 ease-out"
                     style={{ width: `${Math.max(4, barPct)}%` }}
                   />
                 </div>

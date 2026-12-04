@@ -11,7 +11,7 @@ export interface MetricsSummary {
     };
     views: number;
   };
-  top_tags: Array<{ tag: string; count: number }>;
+  top_tags: Array<{ tag: string; count: number; views?: number }>;
   posts_per_month: Array<{ month: string; created: number; published: number }>;
   top_posts: Array<{ post_id: string; slug: string; title: string; views: number }>;
 }

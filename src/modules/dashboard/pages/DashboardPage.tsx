@@ -10,6 +10,7 @@ import { MetricCard } from '../components/MetricCard';
 import { PostsPerMonthChart } from '../components/PostsPerMonthChart';
 import { RankingTableCard } from '../components/RankingTableCard';
 import { RecentPostsTable } from '../components/RecentPostsTable';
+import { StaleDraftsCard } from '../components/StaleDraftsCard';
 import { TopTagsList } from '../components/TopTagsList';
 import { ViewsOverTimeChart } from '../components/ViewsOverTimeChart';
 import { useMetricsSummary } from '../hooks/useMetricsSummary';
@@ -75,7 +76,6 @@ export function DashboardPage() {
     <div className="max-w-6xl mx-auto space-y-6">
       <PageHeader
         title="Dashboard"
-        description="Rendimiento de artículos, audiencia por publicación y estado editorial."
         actions={
           <Link to={`${ROUTES.BLOGS}?new=1`}>
             <Button size="sm">
@@ -96,6 +96,7 @@ export function DashboardPage() {
       {/* 4 KPI Scorecards consolidados */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <MetricCard
+          featured
           label={`Vistas (${range})`}
           value={periodViews}
           delta={trendDelta}
@@ -148,6 +149,8 @@ export function DashboardPage() {
         <TopTagsList tags={summary.data?.top_tags ?? []} />
         <RecentPostsTable />
       </div>
+
+      <StaleDraftsCard />
 
       {/* Ranking Top al final a ancho completo */}
       <RankingTableCard

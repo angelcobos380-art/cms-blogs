@@ -23,12 +23,9 @@ export function RecentPostsTable() {
   return (
     <div className="rounded-2xl border bg-[var(--card)] p-5 space-y-4">
       <div className="flex items-center justify-between">
-        <div>
-          <h2 className="text-sm font-semibold">Publicaciones recientes</h2>
-          <p className="text-xs text-[var(--fg-muted)]">Acceso rápido al editor</p>
-        </div>
+        <h2 className="text-sm font-semibold">Publicaciones recientes</h2>
         <Link to={ROUTES.BLOGS} className="text-xs font-medium text-[var(--accent)] hover:underline">
-          Ver todas →
+          Ver todas
         </Link>
       </div>
 

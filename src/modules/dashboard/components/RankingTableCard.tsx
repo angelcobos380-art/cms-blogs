@@ -35,9 +35,7 @@ export function RankingTableCard({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-sm font-semibold">Ranking de artículos más vistos</h2>
-          <p className="text-xs text-[var(--fg-muted)]">
-            {filtered.length} entradas mostradas · Haz clic en una fila para ver su gráfica individual
-          </p>
+          <p className="text-xs text-[var(--fg-muted)]">{filtered.length} entradas</p>
         </div>
 
         <div className="flex items-center gap-2">
@@ -85,7 +83,7 @@ export function RankingTableCard({
                   <tr
                     key={post.post_id}
                     onClick={() => onSelectPost(isSelected ? '' : post.post_id)}
-                    className={`cursor-pointer transition ${
+                    className={`cursor-pointer transition-colors duration-150 ease-out ${
                       isSelected ? 'bg-[var(--accent-soft)]' : 'hover:bg-[var(--bg-subtle)]/60'
                     }`}
                   >

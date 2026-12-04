@@ -1,3 +1,5 @@
+import { useState } from 'react';
+import { Monitor, Smartphone } from 'lucide-react';
 import { cn } from '@shared/lib/cn';
 import { tokensToCssVars } from '../../lib/tokensToCssVars';
 import type { TemplateTokens } from '../../types/template.types';
@@ -16,11 +18,12 @@ export function TemplateLivePreview({
   activeSection,
   onSelectSection,
 }: TemplateLivePreviewProps) {
+  const [device, setDevice] = useState<'desktop' | 'mobile'>('desktop');
   const isCentered = tokens.layout.headerStyle === 'editorial-centered';
 
   const interactiveWrap = (section: TokenSection) =>
     cn(
-      'relative rounded-xl p-4 transition cursor-pointer',
+      'relative rounded-xl p-4 transition-colors duration-150 ease-out cursor-pointer',
       activeSection === section
         ? 'ring-2 ring-[var(--accent)] ring-offset-2 ring-offset-[var(--cms-bg)]'
         : 'hover:ring-1 hover:ring-[var(--accent)]/40',
@@ -32,10 +35,10 @@ export function TemplateLivePreview({
         <div className="flex flex-wrap items-center gap-1.5">
           {(
             [
-              { id: 'colors', label: '1. Colores' },
-              { id: 'typography', label: '2. Tipografía' },
-              { id: 'layout', label: '3. Layout' },
-              { id: 'blocks', label: '4. Bloques' },
+              { id: 'colors', label: 'Colores' },
+              { id: 'typography', label: 'Tipografía' },
+              { id: 'layout', label: 'Layout' },
+              { id: 'blocks', label: 'Bloques' },
             ] as Array<{ id: TokenSection; label: string }>
           ).map((s) => (
             <button
@@ -43,7 +46,7 @@ export function TemplateLivePreview({
               type="button"
               onClick={() => onSelectSection(s.id)}
               className={cn(
-                'rounded-full px-2.5 py-0.5 text-[11px] font-medium transition cursor-pointer',
+                'rounded-full px-2.5 py-0.5 text-[11px] font-medium transition-colors duration-150 ease-out cursor-pointer',
                 activeSection === s.id
                   ? 'bg-[var(--accent-soft)] text-[var(--accent)] border border-[var(--accent)]/40'
                   : 'text-[var(--fg-muted)] hover:bg-[var(--bg-subtle)]',
@@ -53,20 +56,52 @@ export function TemplateLivePreview({
             </button>
           ))}
         </div>
-        <span className="text-[var(--fg-muted)]">Haz clic en cualquier bloque para editarlo</span>
+
+        <div className="inline-flex rounded-lg border bg-[var(--bg-subtle)] p-0.5">
+          <button
+            type="button"
+            aria-label="Vista escritorio"
+            onClick={() => setDevice('desktop')}
+            className={cn(
+              'rounded-md px-2 py-1 cursor-pointer transition-colors duration-150 ease-out',
+              device === 'desktop'
+                ? 'bg-[var(--card)] text-[var(--fg)]'
+                : 'text-[var(--fg-muted)] hover:text-[var(--fg)]',
+            )}
+          >
+            <Monitor className="h-3.5 w-3.5" />
+          </button>
+          <button
+            type="button"
+            aria-label="Vista móvil"
+            onClick={() => setDevice('mobile')}
+            className={cn(
+              'rounded-md px-2 py-1 cursor-pointer transition-colors duration-150 ease-out',
+              device === 'mobile'
+                ? 'bg-[var(--card)] text-[var(--fg)]'
+                : 'text-[var(--fg-muted)] hover:text-[var(--fg)]',
+            )}
+          >
+            <Smartphone className="h-3.5 w-3.5" />
+          </button>
+        </div>
       </div>
 
-      <div
-        style={{
-          ...tokensToCssVars(tokens),
-          backgroundColor: 'var(--cms-bg)',
-          color: 'var(--cms-text)',
-          fontFamily: 'var(--cms-body-font)',
-          fontSize: 'var(--cms-base-size)',
-          lineHeight: 'var(--cms-line-height)',
-        }}
-        className="p-6 md:p-10 transition-colors"
-      >
+      <div className="bg-[var(--bg-subtle)]">
+        <div
+          style={{
+            ...tokensToCssVars(tokens),
+            backgroundColor: 'var(--cms-bg)',
+            color: 'var(--cms-text)',
+            fontFamily: 'var(--cms-body-font)',
+            fontSize: 'var(--cms-base-size)',
+            lineHeight: 'var(--cms-line-height)',
+          }}
+          className={cn(
+            'p-6 md:p-10 transition-[max-width] duration-150 ease-out mx-auto',
+            device === 'mobile' ? 'max-w-[390px] border-x' : 'w-full',
+          )}
+        >
         <div className="mx-auto space-y-6" style={{ maxWidth: 'var(--cms-max-width)' }}>
           <header
             onClick={() => onSelectSection('typography')}
@@ -111,19 +146,19 @@ export function TemplateLivePreview({
           >
             {/* Callout */}
             <div
-              className="rounded-xl border-l-4 px-4 py-3 text-sm"
+              className="rounded-xl border px-4 py-3 text-sm"
               style={{
                 backgroundColor: 'var(--cms-callout-tip-bg)',
-                borderLeftColor: 'var(--cms-callout-tip-border)',
+                borderColor: 'var(--cms-callout-tip-border)',
               }}
             >
-              <strong className="block text-xs uppercase mb-1">[!TIP] Bloque destacado</strong>
+              <strong className="block text-xs uppercase tracking-wide mb-1">Tip</strong>
               <span>Los callouts y avisos adaptan su paleta automáticamente a cada plantilla.</span>
             </div>
 
             {/* Cita */}
             <blockquote
-              className="border-l-4 pl-4 py-1"
+              className="border-l pl-4 py-1"
               style={{
                 borderLeftColor: 'var(--cms-quote-border)',
                 fontStyle: 'var(--cms-quote-style)',
@@ -182,6 +217,7 @@ export function TemplateLivePreview({
               Pie de foto centrado de ejemplo
             </figcaption>
           </figure>
+        </div>
         </div>
       </div>
     </div>

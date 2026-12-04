@@ -35,6 +35,7 @@ class SummaryTotals(BaseModel):
 class TopTagItem(BaseModel):
     tag: str
     count: int
+    views: int = 0
 
 
 class PostsPerMonthItem(BaseModel):
