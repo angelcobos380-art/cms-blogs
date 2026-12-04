@@ -27,7 +27,7 @@ export function ReaderPreview({
 
   return (
     <div className="flex justify-center">
-      <div className={cn('w-full transition-all', device === 'mobile' ? 'max-w-[390px]' : 'max-w-full')}>
+      <div className={cn('w-full transition-[max-width] duration-150 ease-out', device === 'mobile' ? 'max-w-[390px]' : 'max-w-full')}>
         <TemplateScope tokens={tokens}>
           <header className={isCentered ? 'text-center space-y-3 pb-6 border-b' : 'space-y-3 pb-6 border-b'}>
             {tags.length > 0 && (

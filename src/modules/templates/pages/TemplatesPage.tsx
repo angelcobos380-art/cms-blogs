@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Layers, Plus, Search } from 'lucide-react';
+import { Plus, Search } from 'lucide-react';
 import { ROUTES } from '@app/router/routes';
 import { normalizeApiError } from '@core/api/errors';
 import { ConfirmDialog } from '@shared/components/ConfirmDialog';
@@ -37,14 +37,9 @@ export function TemplatesPage() {
     <div className="max-w-6xl mx-auto space-y-5">
       <section className="rounded-2xl border bg-[var(--card)] p-5 md:p-6 flex flex-wrap items-center justify-between gap-4">
         <div className="max-w-2xl space-y-1.5">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--accent-soft)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--accent)]">
-            <Layers className="h-3.5 w-3.5" />
-            <span>Estudio de Plantillas</span>
-          </span>
           <h1 className="text-xl font-bold tracking-tight">Administración de Plantillas</h1>
           <p className="text-xs md:text-sm text-[var(--fg-muted)]">
-            Define paletas, tipografías y estilos de bloques (código, citas, callouts e imágenes)
-            como design tokens JSON reutilizables en el editor y tu sitio público.
+            Paletas, tipografías y estilos de bloques para el editor y tu sitio público.
           </p>
         </div>
 
