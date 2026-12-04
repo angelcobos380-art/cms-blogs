@@ -75,7 +75,6 @@ export function DashboardPage() {
     <div className="max-w-6xl mx-auto space-y-6">
       <PageHeader
         title="Dashboard"
-        description="Rendimiento de artículos, audiencia por publicación y estado editorial."
         actions={
           <Link to={`${ROUTES.BLOGS}?new=1`}>
             <Button size="sm">
@@ -96,6 +95,7 @@ export function DashboardPage() {
       {/* 4 KPI Scorecards consolidados */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <MetricCard
+          featured
           label={`Vistas (${range})`}
           value={periodViews}
           delta={trendDelta}

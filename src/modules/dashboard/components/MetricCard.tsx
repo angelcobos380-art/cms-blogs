@@ -9,18 +9,31 @@ interface MetricCardProps {
   delta?: { label: string; positive: boolean } | null;
   icon?: ReactNode;
   to?: string;
+  featured?: boolean;
 }
 
-export function MetricCard({ label, value, hint, delta, icon, to }: MetricCardProps) {
+export function MetricCard({ label, value, hint, delta, icon, to, featured = false }: MetricCardProps) {
   const content = (
-    <div className="rounded-2xl border bg-[var(--card)] p-4 space-y-2 transition hover:border-[var(--accent)]/60">
+    <div
+      className={cn(
+        'rounded-2xl border p-4 space-y-2 transition-colors duration-150 ease-out hover:border-[var(--accent)]/60',
+        featured ? 'border-[var(--accent)]/40 bg-[var(--accent-soft)]/35' : 'bg-[var(--card)]',
+      )}
+    >
       <div className="flex items-center justify-between text-xs text-[var(--fg-muted)]">
         <span className="font-medium">{label}</span>
         {icon}
       </div>
 
       <div className="flex items-baseline justify-between gap-2">
-        <p className="text-2xl font-bold tracking-tight tabular-nums">{value}</p>
+        <p
+          className={cn(
+            'font-semibold tracking-tight tabular-nums',
+            featured ? 'text-3xl text-[var(--fg)]' : 'text-2xl',
+          )}
+        >
+          {value}
+        </p>
         {delta && (
           <span
             className={cn(
