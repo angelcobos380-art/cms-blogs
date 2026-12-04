@@ -488,6 +488,29 @@ export const handlers = [
     });
   }),
 
+  http.get(`${API}/metrics/overview`, () => {
+    return HttpResponse.json({
+      total_post_views: 42,
+      total_project_views: 10,
+      posts: [
+        {
+          post_id: '019a-post-01',
+          slug: 'arquitectura-cms-headless',
+          title: 'Arquitectura CMS Headless',
+          views: 42,
+          last_viewed_at: '2026-11-25T12:00:00+00:00',
+        },
+        {
+          post_id: '019a-post-02',
+          slug: 'migraciones-con-alembic',
+          title: 'Migraciones con Alembic',
+          views: 0,
+          last_viewed_at: null,
+        },
+      ],
+    });
+  }),
+
   http.get(`${API}/metrics/summary`, () => {
     return HttpResponse.json({
       totals: {

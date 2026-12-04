@@ -45,5 +45,8 @@ describe('SettingsPage (integración MSW)', () => {
     await waitFor(() => {
       expect(screen.getByText('Docs Técnicos')).toBeInTheDocument();
     });
+
+    expect(screen.getByRole('button', { name: /Cerrar sesión/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Oscuro/i })).toBeInTheDocument();
   });
 });

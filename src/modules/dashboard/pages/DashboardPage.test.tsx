@@ -48,7 +48,10 @@ describe('DashboardPage (integración MSW)', () => {
 
       const exportBtn = screen.getByRole('button', { name: /Exportar CSV/i });
       fireEvent.click(exportBtn);
-      expect(createObjectUrlMock).toHaveBeenCalledTimes(1);
+      fireEvent.click(screen.getByRole('menuitem', { name: /Rendimiento por artículo/i }));
+      await waitFor(() => {
+        expect(createObjectUrlMock).toHaveBeenCalledTimes(1);
+      });
     } finally {
       URL.createObjectURL = originalCreate;
       URL.revokeObjectURL = originalRevoke;

@@ -1,6 +1,20 @@
 import { httpClient } from '@core/api/httpClient';
 import type { MetricsSummary, ViewsGranularity, ViewsSeriesResponse } from '../types/metrics.types';
 
+export interface MetricsOverviewPost {
+  post_id: string;
+  slug: string;
+  title: string;
+  views: number;
+  last_viewed_at: string | null;
+}
+
+export interface MetricsOverviewResponse {
+  total_post_views: number;
+  total_project_views: number;
+  posts: MetricsOverviewPost[];
+}
+
 export const metricsKeys = {
   all: ['metrics'] as const,
   summary: (months = 12, top = 5, siteId?: string) =>
@@ -15,6 +29,13 @@ export const metricsKeys = {
 };
 
 export const metricsApi = {
+  async overview(siteId?: string): Promise<MetricsOverviewResponse> {
+    const params: Record<string, string> = {};
+    if (siteId) params.site_id = siteId;
+    const { data } = await httpClient.get<MetricsOverviewResponse>('/metrics/overview', { params });
+    return data;
+  },
+
   async summary(months = 12, top = 5, siteId?: string): Promise<MetricsSummary> {
     const params: Record<string, string | number> = { months, top };
     if (siteId) params.site_id = siteId;

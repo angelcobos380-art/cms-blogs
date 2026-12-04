@@ -1,39 +1,47 @@
 import { describe, expect, it } from 'vitest';
-import { buildMetricsCsv } from './exportMetricsCsv';
+import { buildPostsReportCsv, buildViewsSeriesCsv } from './exportMetricsCsv';
 
-describe('buildMetricsCsv', () => {
-  it('incluye BOM UTF-8, escapa comas/comillas y respeta los filtros activos', () => {
-    const csv = buildMetricsCsv({
+describe('exportMetricsCsv', () => {
+  it('genera tabla única de artículos con BOM UTF-8 y columnas uniformes', () => {
+    const csv = buildPostsReportCsv([
+      {
+        title: 'Guía "Headless", v2',
+        slug: 'guia-headless',
+        status: 'PUBLICADO',
+        tags: ['astro', 'fastapi'],
+        siteName: 'Blog Principal',
+        views: 120,
+        trafficSharePct: 75,
+        lastViewedAt: '2026-11-25T10:00:00+00:00',
+        publishedAt: '2026-11-20T09:00:00+00:00',
+        updatedAt: '2026-11-24T12:00:00+00:00',
+      },
+    ]);
+
+    const lines = csv.split('\r\n');
+    expect(csv.startsWith('\uFEFF')).toBe(true);
+    expect(lines).toHaveLength(2);
+    expect(lines[0]).toBe(
+      '\uFEFFTítulo,Slug,Estado,Tags,Sitio,Vistas,% del tráfico,Última vista,Publicado,Actualizado',
+    );
+    expect(lines[1]).toBe(
+      '"Guía ""Headless"", v2",/guia-headless,PUBLICADO,astro; fastapi,Blog Principal,120,75%,2026-11-25,2026-11-20,2026-11-24',
+    );
+  });
+
+  it('genera tabla única de serie temporal respetando filtros activos', () => {
+    const csv = buildViewsSeriesCsv({
       range: '12m',
       granularity: 'week',
-      selectedPostTitle: 'Guía "Headless", v2',
+      selectedPostTitle: 'Arquitectura CMS',
       siteName: 'Blog Principal',
-      kpis: {
-        periodViews: 120,
-        totalViews: 500,
-        publishRate: 75,
-        publishedCount: 3,
-        totalPosts: 4,
-        draftCount: 1,
-        avgViewsPerPublished: 167,
-      },
       series: [{ date: '2026-11-24', views: 42 }],
-      topPosts: [
-        {
-          post_id: '1',
-          slug: 'guia-headless',
-          title: 'Guía "Headless", v2',
-          views: 120,
-        },
-      ],
     });
 
+    const lines = csv.split('\r\n');
     expect(csv.startsWith('\uFEFF')).toBe(true);
-    expect(csv).toContain('Filtro rango,12m');
-    expect(csv).toContain('Granularidad,Semana');
-    expect(csv).toContain('Artículo,"Guía ""Headless"", v2"');
-    expect(csv).toContain('Sitio,Blog Principal');
-    expect(csv).toContain('2026-11-24,42');
-    expect(csv).toContain('"Guía ""Headless"", v2",guia-headless,120');
+    expect(lines).toHaveLength(2);
+    expect(lines[0]).toBe('\uFEFFFecha,Visitas,Rango,Granularidad,Artículo,Sitio');
+    expect(lines[1]).toBe('2026-11-24,42,12m,Semana,Arquitectura CMS,Blog Principal');
   });
 });
