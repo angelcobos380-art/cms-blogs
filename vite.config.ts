@@ -13,6 +13,7 @@ export default defineConfig({
       '@dashboard': path.resolve(__dirname, 'src/modules/dashboard'),
       '@blogs': path.resolve(__dirname, 'src/modules/blogs'),
       '@templates': path.resolve(__dirname, 'src/modules/templates'),
+      '@projects': path.resolve(__dirname, 'src/modules/projects'),
     },
   },
   build: {

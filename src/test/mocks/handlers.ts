@@ -1,5 +1,6 @@
 import { http, HttpResponse } from 'msw';
 import type { Post } from '@blogs';
+import type { Project } from '@projects';
 import { slugify } from '@shared/lib/slug';
 
 const API = 'http://localhost:8000/api/v1';
@@ -148,6 +149,37 @@ export const mockTemplates = [
     },
     created_at: '2026-11-25T00:00:00+00:00',
     updated_at: '2026-11-25T00:00:00+00:00',
+  },
+];
+
+export const mockProjects: Project[] = [
+  {
+    project_id: '019a-proj-01',
+    slug: 'cms-headless-studio',
+    title: 'CMS Headless Studio',
+    description: 'Panel editorial con editor de bloques y analítica de lectura.',
+    demo_url: 'https://cms.example.com',
+    cover_image_url: null,
+    stack: ['React', 'FastAPI', 'TypeScript'],
+    status: 'PUBLICADO',
+    is_featured: true,
+    sort_order: 0,
+    created_at: '2026-11-25T00:00:00+00:00',
+    updated_at: '2026-11-25T00:00:00+00:00',
+  },
+  {
+    project_id: '019a-proj-02',
+    slug: 'astro-portfolio-kit',
+    title: 'Astro Portfolio Kit',
+    description: 'Sitio estático conectado al CMS vía webhook y API pública.',
+    demo_url: null,
+    cover_image_url: null,
+    stack: ['Astro', 'Tailwind'],
+    status: 'BORRADOR',
+    is_featured: false,
+    sort_order: 1,
+    created_at: '2026-11-26T00:00:00+00:00',
+    updated_at: '2026-11-26T00:00:00+00:00',
   },
 ];
 
@@ -460,5 +492,90 @@ export const handlers = [
         },
       ],
     });
+  }),
+
+  http.post(`${API}/media`, () => {
+    return HttpResponse.json(
+      {
+        media_id: '019a-media-01',
+        url: 'https://cdn.example.com/uploads/cover.png',
+        mime: 'image/png',
+        size: 1024,
+        width: 1200,
+        height: 630,
+        alt: 'Portada',
+        created_at: '2026-12-01T00:00:00+00:00',
+      },
+      { status: 201 },
+    );
+  }),
+
+  http.get(`${API}/projects`, () => {
+    return HttpResponse.json(mockProjects);
+  }),
+
+  http.post(`${API}/projects`, async ({ request }) => {
+    const body = (await request.json()) as Partial<Project>;
+    const now = new Date().toISOString();
+    const title = body.title ?? 'Proyecto';
+    const created: Project = {
+      project_id: `019a-proj-${Date.now()}`,
+      slug: slugify(title),
+      title,
+      description: body.description ?? 'Descripción del proyecto',
+      demo_url: body.demo_url ?? null,
+      cover_image_url: body.cover_image_url ?? null,
+      stack: body.stack ?? [],
+      status: 'BORRADOR',
+      is_featured: body.is_featured ?? false,
+      sort_order: body.sort_order ?? mockProjects.length,
+      created_at: now,
+      updated_at: now,
+    };
+    mockProjects.push(created);
+    return HttpResponse.json(created, { status: 201 });
+  }),
+
+  http.put(`${API}/projects/:projectId`, async ({ params, request }) => {
+    const idx = mockProjects.findIndex((p) => p.project_id === params.projectId);
+    if (idx === -1) {
+      return HttpResponse.json({ detail: 'Proyecto no encontrado.' }, { status: 404 });
+    }
+    const body = (await request.json()) as Partial<Project>;
+    const current = mockProjects[idx];
+    const nextTitle = body.title ?? current.title;
+    mockProjects[idx] = {
+      ...current,
+      ...body,
+      slug:
+        current.status === 'BORRADOR' && body.title && body.title !== current.title
+          ? slugify(nextTitle)
+          : current.slug,
+      updated_at: new Date().toISOString(),
+    };
+    return HttpResponse.json(mockProjects[idx]);
+  }),
+
+  http.post(`${API}/projects/:projectId/publish`, ({ params }) => {
+    const found = mockProjects.find((p) => p.project_id === params.projectId);
+    if (!found) return HttpResponse.json({ detail: 'Proyecto no encontrado.' }, { status: 404 });
+    found.status = 'PUBLICADO';
+    found.updated_at = new Date().toISOString();
+    return HttpResponse.json(found);
+  }),
+
+  http.post(`${API}/projects/:projectId/unpublish`, ({ params }) => {
+    const found = mockProjects.find((p) => p.project_id === params.projectId);
+    if (!found) return HttpResponse.json({ detail: 'Proyecto no encontrado.' }, { status: 404 });
+    found.status = 'BORRADOR';
+    found.updated_at = new Date().toISOString();
+    return HttpResponse.json(found);
+  }),
+
+  http.delete(`${API}/projects/:projectId`, ({ params }) => {
+    const idx = mockProjects.findIndex((p) => p.project_id === params.projectId);
+    if (idx === -1) return HttpResponse.json({ detail: 'Proyecto no encontrado.' }, { status: 404 });
+    mockProjects.splice(idx, 1);
+    return new HttpResponse(null, { status: 204 });
   }),
 ];

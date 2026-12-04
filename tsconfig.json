@@ -25,7 +25,9 @@
       "@blogs": ["src/modules/blogs/index.ts"],
       "@blogs/*": ["src/modules/blogs/*"],
       "@templates": ["src/modules/templates/index.ts"],
-      "@templates/*": ["src/modules/templates/*"]
+      "@templates/*": ["src/modules/templates/*"],
+      "@projects": ["src/modules/projects/index.ts"],
+      "@projects/*": ["src/modules/projects/*"]
     }
   },
   "include": ["src"]
