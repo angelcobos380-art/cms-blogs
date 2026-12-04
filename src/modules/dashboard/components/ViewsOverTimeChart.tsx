@@ -9,7 +9,6 @@ interface ViewsOverTimeChartProps {
   posts: Array<{ post_id: string; title: string }>;
   onPostChange: (postId: string) => void;
   onRangeChange: (range: ViewsRange) => void;
-  onGranularityChange: (granularity: ViewsGranularity) => void;
 }
 
 export function ViewsOverTimeChart({
@@ -20,7 +19,6 @@ export function ViewsOverTimeChart({
   posts,
   onPostChange,
   onRangeChange,
-  onGranularityChange,
 }: ViewsOverTimeChartProps) {
   const totalViews = series.reduce((acc, p) => acc + p.views, 0);
   const avgViews = series.length > 0 ? Math.round((totalViews / series.length) * 10) / 10 : 0;
@@ -34,10 +32,9 @@ export function ViewsOverTimeChart({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-sm font-semibold">Visitas en el tiempo</h2>
-          <p className="text-xs text-[var(--fg-muted)]">
-            {totalViews} vistas en el periodo · Promedio {avgViews}/
-            {granularity === 'day' ? 'día' : 'semana'}
-            {peakPoint && peakPoint.views > 0 ? ` · Pico: ${peakPoint.views} (${peakPoint.date})` : ''}
+          <p className="text-xs text-[var(--fg-muted)] tabular-nums">
+            {totalViews} vistas · Promedio {avgViews}/{granularity === 'day' ? 'día' : 'semana'}
+            {peakPoint && peakPoint.views > 0 ? ` · Pico ${peakPoint.views} (${peakPoint.date})` : ''}
           </p>
         </div>
 
@@ -62,7 +59,7 @@ export function ViewsOverTimeChart({
                 key={r}
                 type="button"
                 onClick={() => onRangeChange(r)}
-                className={`px-2.5 py-1 rounded-md font-medium cursor-pointer transition ${
+                className={`px-2.5 py-1 rounded-md font-medium cursor-pointer transition tabular-nums ${
                   range === r
                     ? 'bg-[var(--primary)] text-[var(--primary-fg)]'
                     : 'text-[var(--fg-muted)] hover:text-[var(--fg)]'
@@ -71,31 +68,6 @@ export function ViewsOverTimeChart({
                 {r}
               </button>
             ))}
-          </div>
-
-          <div className="inline-flex rounded-lg border bg-[var(--bg-subtle)] p-0.5">
-            <button
-              type="button"
-              onClick={() => onGranularityChange('day')}
-              className={`px-2.5 py-1 rounded-md font-medium cursor-pointer transition ${
-                granularity === 'day'
-                  ? 'bg-[var(--primary)] text-[var(--primary-fg)]'
-                  : 'text-[var(--fg-muted)] hover:text-[var(--fg)]'
-              }`}
-            >
-              Día
-            </button>
-            <button
-              type="button"
-              onClick={() => onGranularityChange('week')}
-              className={`px-2.5 py-1 rounded-md font-medium cursor-pointer transition ${
-                granularity === 'week'
-                  ? 'bg-[var(--primary)] text-[var(--primary-fg)]'
-                  : 'text-[var(--fg-muted)] hover:text-[var(--fg)]'
-              }`}
-            >
-              Semana
-            </button>
           </div>
         </div>
       </div>

@@ -1,4 +1,3 @@
-import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { cn } from '@shared/lib/cn';
 
@@ -7,12 +6,11 @@ interface MetricCardProps {
   value: number | string;
   hint?: string;
   delta?: { label: string; positive: boolean } | null;
-  icon?: ReactNode;
   to?: string;
   featured?: boolean;
 }
 
-export function MetricCard({ label, value, hint, delta, icon, to, featured = false }: MetricCardProps) {
+export function MetricCard({ label, value, hint, delta, to, featured = false }: MetricCardProps) {
   const content = (
     <div
       className={cn(
@@ -20,10 +18,7 @@ export function MetricCard({ label, value, hint, delta, icon, to, featured = fal
         featured ? 'border-[var(--accent)]/40 bg-[var(--accent-soft)]/35' : 'bg-[var(--card)]',
       )}
     >
-      <div className="flex items-center justify-between text-xs text-[var(--fg-muted)]">
-        <span className="font-medium">{label}</span>
-        {icon}
-      </div>
+      <div className="text-xs font-medium text-[var(--fg-muted)]">{label}</div>
 
       <div className="flex items-baseline justify-between gap-2">
         <p

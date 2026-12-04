@@ -1,5 +1,5 @@
 import { Link, useSearchParams } from 'react-router-dom';
-import { BarChart3, CheckCircle2, Eye, FileEdit, Plus } from 'lucide-react';
+import { Download, Plus } from 'lucide-react';
 import { ROUTES } from '@app/router/routes';
 import { normalizeApiError } from '@core/api/errors';
 import { ErrorState } from '@shared/components/ErrorState';
@@ -15,6 +15,7 @@ import { TopTagsList } from '../components/TopTagsList';
 import { ViewsOverTimeChart } from '../components/ViewsOverTimeChart';
 import { useMetricsSummary } from '../hooks/useMetricsSummary';
 import { useViewsSeries } from '../hooks/useViewsSeries';
+import { downloadMetricsCsv } from '../lib/exportMetricsCsv';
 import type { ViewsGranularity, ViewsRange } from '../types/metrics.types';
 
 function computeTrendDelta(series: Array<{ views: number }>): { label: string; positive: boolean } | null {
@@ -33,24 +34,18 @@ function computeTrendDelta(series: Array<{ views: number }>): { label: string; p
 export function DashboardPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const rangeParam = searchParams.get('range');
-  const granularityParam = searchParams.get('granularity');
   const selectedPostId = searchParams.get('post') ?? '';
 
   const range: ViewsRange =
     rangeParam === '7d' || rangeParam === '30d' || rangeParam === '12m' ? rangeParam : '30d';
-  const granularity: ViewsGranularity = granularityParam === 'week' ? 'week' : 'day';
+  const granularity: ViewsGranularity = range === '12m' ? 'week' : 'day';
 
   const summary = useMetricsSummary(12, 10);
   const views = useViewsSeries(range, granularity, selectedPostId || undefined);
 
-  const updateQuery = (next: {
-    range?: ViewsRange;
-    granularity?: ViewsGranularity;
-    post?: string;
-  }) => {
+  const updateQuery = (next: { range?: ViewsRange; post?: string }) => {
     const params = new URLSearchParams(searchParams);
     if (next.range) params.set('range', next.range);
-    if (next.granularity) params.set('granularity', next.granularity);
     if (next.post !== undefined) {
       if (next.post) params.set('post', next.post);
       else params.delete('post');
@@ -72,17 +67,51 @@ export function DashboardPage() {
   const trendDelta = computeTrendDelta(series);
   const topPosts = summary.data?.top_posts ?? [];
 
+  const selectedPostTitle = selectedPostId
+    ? topPosts.find((p) => p.post_id === selectedPostId)?.title
+    : undefined;
+
+  const handleExportCsv = () => {
+    downloadMetricsCsv({
+      range,
+      granularity,
+      selectedPostTitle,
+      kpis: {
+        periodViews,
+        totalViews,
+        publishRate,
+        publishedCount: byStatus.PUBLICADO,
+        totalPosts,
+        draftCount: byStatus.BORRADOR,
+        avgViewsPerPublished,
+      },
+      series,
+      topPosts,
+    });
+  };
+
   return (
     <div className="max-w-6xl mx-auto space-y-6">
       <PageHeader
         title="Dashboard"
         actions={
-          <Link to={`${ROUTES.BLOGS}?new=1`}>
-            <Button size="sm">
-              <Plus className="h-4 w-4" />
-              <span>Nuevo borrador</span>
+          <>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleExportCsv}
+              disabled={summary.isLoading || views.isLoading}
+            >
+              <Download className="h-4 w-4" />
+              <span>Exportar CSV</span>
             </Button>
-          </Link>
+            <Link to={`${ROUTES.BLOGS}?new=1`}>
+              <Button size="sm">
+                <Plus className="h-4 w-4" />
+                <span>Nuevo borrador</span>
+              </Button>
+            </Link>
+          </>
         }
       />
 
@@ -100,28 +129,24 @@ export function DashboardPage() {
           label={`Vistas (${range})`}
           value={periodViews}
           delta={trendDelta}
-          hint={`${totalViews} vistas totales acumuladas`}
-          icon={<Eye className="h-4 w-4 text-[var(--accent)]" />}
+          hint={`${totalViews} totales`}
         />
         <MetricCard
           label="Tasa de publicación"
           value={`${publishRate}%`}
-          hint={`${byStatus.PUBLICADO} de ${totalPosts} artículos · ${activeTagsCount} tags`}
-          icon={<CheckCircle2 className="h-4 w-4 text-[var(--success)]" />}
+          hint={`${byStatus.PUBLICADO} de ${totalPosts} · ${activeTagsCount} tags`}
           to={`${ROUTES.BLOGS}?status=PUBLICADO`}
         />
         <MetricCard
           label="Borradores pendientes"
           value={byStatus.BORRADOR}
-          hint="Listos para terminar y publicar"
-          icon={<FileEdit className="h-4 w-4 text-[var(--warning)]" />}
+          hint="Sin publicar"
           to={`${ROUTES.BLOGS}?status=BORRADOR`}
         />
         <MetricCard
           label="Promedio / artículo"
           value={avgViewsPerPublished}
-          hint="Vistas medias por post publicado"
-          icon={<BarChart3 className="h-4 w-4 text-[var(--accent)]" />}
+          hint="Por publicado"
         />
       </div>
 
@@ -136,7 +161,6 @@ export function DashboardPage() {
             posts={topPosts}
             onPostChange={(post) => updateQuery({ post })}
             onRangeChange={(r) => updateQuery({ range: r })}
-            onGranularityChange={(g) => updateQuery({ granularity: g })}
           />
         </div>
 

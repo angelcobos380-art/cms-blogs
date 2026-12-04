@@ -71,7 +71,7 @@ export function ContentStatusChart({ byStatus }: ContentStatusChartProps) {
                 <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: item.color }} />
                 <span>{item.label}</span>
               </div>
-              <span className="font-mono text-[var(--fg-muted)]">
+              <span className="font-mono tabular-nums text-[var(--fg-muted)]">
                 {count} ({pct}%)
               </span>
             </div>
