@@ -48,5 +48,7 @@ describe('SettingsPage (integración MSW)', () => {
 
     expect(screen.getByRole('button', { name: /Cerrar sesión/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Oscuro/i })).toBeInTheDocument();
+    expect(screen.getByLabelText(/Autoguardado/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/Plantilla predeterminada/i)).toBeInTheDocument();
   });
 });

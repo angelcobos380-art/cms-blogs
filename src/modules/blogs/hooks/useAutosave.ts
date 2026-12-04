@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef } from 'react';
 import { normalizeApiError } from '@core/api/errors';
-import { env } from '@core/config/env';
+import { useSettingsStore } from '@settings';
 import { useEditorStore } from '../editor/editor.store';
 import type { PatchPostPayload, PostStatus } from '../types/post.types';
 import { useSavePost } from './useSavePost';
@@ -22,6 +22,7 @@ export function clearLocalPublishedDraft(postId: string) {
 
 export function useAutosave(postId: string, status: PostStatus | undefined) {
   const saveMutation = useSavePost(postId);
+  const autosaveDelayMs = useSettingsStore((s) => s.autosaveDelayMs);
   const setSaveStatus = useEditorStore((s) => s.setSaveStatus);
   const markSaved = useEditorStore((s) => s.markSaved);
 
@@ -68,14 +69,15 @@ export function useAutosave(postId: string, status: PostStatus | undefined) {
         return;
       }
 
-      // BORRADOR: autoguardado debounced
+      // BORRADOR: autoguardado debounced (0 = solo guardado manual)
       setSaveStatus('dirty');
       if (timerRef.current) clearTimeout(timerRef.current);
+      if (autosaveDelayMs <= 0) return;
       timerRef.current = setTimeout(() => {
         void flushDraft();
-      }, env.VITE_AUTOSAVE_DELAY_MS);
+      }, autosaveDelayMs);
     },
-    [flushDraft, postId, setSaveStatus, status],
+    [autosaveDelayMs, flushDraft, postId, setSaveStatus, status],
   );
 
   const commitPublishedChanges = useCallback(async () => {
