@@ -146,19 +146,19 @@ export function TemplateLivePreview({
           >
             {/* Callout */}
             <div
-              className="rounded-xl border-l-4 px-4 py-3 text-sm"
+              className="rounded-xl border px-4 py-3 text-sm"
               style={{
                 backgroundColor: 'var(--cms-callout-tip-bg)',
-                borderLeftColor: 'var(--cms-callout-tip-border)',
+                borderColor: 'var(--cms-callout-tip-border)',
               }}
             >
-              <strong className="block text-xs uppercase mb-1">[!TIP] Bloque destacado</strong>
+              <strong className="block text-xs uppercase tracking-wide mb-1">Tip</strong>
               <span>Los callouts y avisos adaptan su paleta automáticamente a cada plantilla.</span>
             </div>
 
             {/* Cita */}
             <blockquote
-              className="border-l-4 pl-4 py-1"
+              className="border-l pl-4 py-1"
               style={{
                 borderLeftColor: 'var(--cms-quote-border)',
                 fontStyle: 'var(--cms-quote-style)',
