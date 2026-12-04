@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
-import { FileText, LayoutDashboard, Palette, PanelLeftClose, PanelLeftOpen, Plus, X } from 'lucide-react';
+import { FileText, FolderKanban, LayoutDashboard, Palette, PanelLeftClose, PanelLeftOpen, Plus, X } from 'lucide-react';
 import { ROUTES } from '@app/router/routes';
 import { useAuth } from '@core/auth/useAuth';
 import { env } from '@core/config/env';
@@ -10,6 +10,7 @@ import { cn } from '@shared/lib/cn';
 const NAV_ITEMS = [
   { to: ROUTES.DASHBOARD, label: 'Dashboard', icon: LayoutDashboard },
   { to: ROUTES.BLOGS, label: 'Blogs', icon: FileText },
+  { to: ROUTES.PROJECTS, label: 'Proyectos', icon: FolderKanban },
   { to: ROUTES.TEMPLATES, label: 'Plantillas', icon: Palette },
 ] as const;
 

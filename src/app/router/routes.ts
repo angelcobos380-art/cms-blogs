@@ -5,6 +5,7 @@ export const ROUTES = {
   BLOGS: '/blogs',
   BLOG_EDITOR: '/blogs/:postId',
   blogEditor: (postId: string) => `/blogs/${postId}`,
+  PROJECTS: '/projects',
   TEMPLATES: '/templates',
   TEMPLATE_NEW: '/templates/new',
   TEMPLATE_EDITOR: '/templates/:templateId',
