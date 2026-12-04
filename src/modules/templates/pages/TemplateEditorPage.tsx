@@ -202,7 +202,19 @@ export function TemplateEditorPage() {
               ))}
             </div>
 
-            <div className="pt-2 border-t">
+            <div className="pt-2 border-t space-y-3">
+              <div className="flex justify-end">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const base = existing?.tokens ?? DEFAULT_TEMPLATE_TOKENS;
+                    setTokens((prev) => ({ ...prev, [activeSection]: base[activeSection] }));
+                  }}
+                  className="text-[11px] font-medium text-[var(--fg-muted)] hover:text-[var(--fg)] cursor-pointer transition-colors duration-150 ease-out"
+                >
+                  Restablecer sección
+                </button>
+              </div>
               <TokensForm tokens={tokens} activeSection={activeSection} onChange={setTokens} />
             </div>
 

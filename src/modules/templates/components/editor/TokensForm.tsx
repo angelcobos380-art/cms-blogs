@@ -1,3 +1,4 @@
+import { checkTemplateContrast } from '../../lib/contrast';
 import type { TemplateTokens } from '../../types/template.types';
 
 export type TokenSection = 'colors' | 'typography' | 'layout' | 'blocks';
@@ -28,6 +29,9 @@ export function TokensForm({ tokens, activeSection, onChange }: TokensFormProps)
   };
 
   if (activeSection === 'colors') {
+    const contrastChecks = checkTemplateContrast(tokens);
+    const hasLowContrast = contrastChecks.some((c) => !c.pass);
+
     return (
       <div className="space-y-3 text-xs">
         <p className="font-semibold text-[var(--fg-muted)] uppercase tracking-wider">
@@ -53,6 +57,37 @@ export function TokensForm({ tokens, activeSection, onChange }: TokensFormProps)
               />
             </label>
           ))}
+        </div>
+
+        <div
+          className={
+            hasLowContrast
+              ? 'rounded-xl border border-[var(--warning)]/40 bg-[var(--warning)]/10 p-3 space-y-1.5'
+              : 'rounded-xl border bg-[var(--bg)] p-3 space-y-1.5'
+          }
+        >
+          <div className="flex items-center justify-between">
+            <span className="font-medium text-[var(--fg)]">Contraste de lectura (WCAG AA)</span>
+            <span className="text-[11px] text-[var(--fg-muted)]">
+              {hasLowContrast ? 'Revisar contraste menor a 4.5:1' : 'Legible'}
+            </span>
+          </div>
+          <div className="grid grid-cols-3 gap-2 pt-1">
+            {contrastChecks.map((check) => (
+              <div key={check.id} className="space-y-0.5">
+                <p className="text-[11px] text-[var(--fg-muted)] truncate">{check.label}</p>
+                <p
+                  className={
+                    check.pass
+                      ? 'font-mono font-medium text-[var(--success)]'
+                      : 'font-mono font-medium text-[var(--warning)]'
+                  }
+                >
+                  {check.ratio}:1
+                </p>
+              </div>
+            ))}
+          </div>
         </div>
       </div>
     );
