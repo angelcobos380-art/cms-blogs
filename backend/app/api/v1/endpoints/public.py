@@ -29,11 +29,15 @@ def _resolve_template(session: Session, post: Post) -> Optional[TemplateSummary]
 @router.get("/posts", response_model=PaginatedResponse[PublicPostListItem])
 def list_public_posts(
     tag: Optional[str] = None,
+    site_id: Optional[str] = None,
     page: int = Query(1, ge=1),
     page_size: int = Query(20, ge=1, le=100),
     session: Session = Depends(get_session),
 ):
-    published = session.exec(select(Post).where(Post.status == PostStatus.PUBLICADO.value)).all()
+    stmt = select(Post).where(Post.status == PostStatus.PUBLICADO.value)
+    if site_id:
+        stmt = stmt.where(Post.site_id == site_id)
+    published = session.exec(stmt).all()
 
     if tag:
         target = tag.strip().lower()
@@ -54,10 +58,15 @@ def list_public_posts(
 
 
 @router.get("/posts/{slug}", response_model=PublicPostDetail)
-def get_public_post_by_slug(slug: str, session: Session = Depends(get_session)):
-    post = session.exec(
-        select(Post).where(Post.slug == slug, Post.status == PostStatus.PUBLICADO.value)
-    ).first()
+def get_public_post_by_slug(
+    slug: str,
+    site_id: Optional[str] = None,
+    session: Session = Depends(get_session),
+):
+    stmt = select(Post).where(Post.slug == slug, Post.status == PostStatus.PUBLICADO.value)
+    if site_id:
+        stmt = stmt.where(Post.site_id == site_id)
+    post = session.exec(stmt).first()
     if not post:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -72,6 +81,7 @@ def get_public_post_by_slug(slug: str, session: Session = Depends(get_session)):
         cover_image_url=post.cover_image_url,
         seo=post.seo,
         tags=post.tags or [],
+        site_id=post.site_id,
         published_at=post.published_at,
         content_html=post.content_html,
         content=post.content,
@@ -80,16 +90,27 @@ def get_public_post_by_slug(slug: str, session: Session = Depends(get_session)):
 
 
 @router.get("/projects", response_model=List[ProjectResponse])
-def list_public_projects(session: Session = Depends(get_session)):
-    projects = session.exec(select(Project).where(Project.status == ProjectStatus.PUBLICADO.value)).all()
+def list_public_projects(
+    site_id: Optional[str] = None,
+    session: Session = Depends(get_session),
+):
+    stmt = select(Project).where(Project.status == ProjectStatus.PUBLICADO.value)
+    if site_id:
+        stmt = stmt.where(Project.site_id == site_id)
+    projects = session.exec(stmt).all()
     return sorted(projects, key=lambda p: (not p.is_featured, p.sort_order))
 
 
 @router.get("/projects/{slug}", response_model=ProjectResponse)
-def get_public_project_by_slug(slug: str, session: Session = Depends(get_session)):
-    project = session.exec(
-        select(Project).where(Project.slug == slug, Project.status == ProjectStatus.PUBLICADO.value)
-    ).first()
+def get_public_project_by_slug(
+    slug: str,
+    site_id: Optional[str] = None,
+    session: Session = Depends(get_session),
+):
+    stmt = select(Project).where(Project.slug == slug, Project.status == ProjectStatus.PUBLICADO.value)
+    if site_id:
+        stmt = stmt.where(Project.site_id == site_id)
+    project = session.exec(stmt).first()
     if not project:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Proyecto no encontrado.")
     return project

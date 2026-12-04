@@ -17,6 +17,7 @@ class ProjectBase(BaseModel):
     stack: List[str] = Field(default_factory=list)
     is_featured: bool = False
     sort_order: int = 0
+    site_id: Optional[str] = None
 
 
 class ProjectCreate(ProjectBase):
@@ -31,6 +32,7 @@ class ProjectUpdate(BaseModel):
     stack: Optional[List[str]] = None
     is_featured: Optional[bool] = None
     sort_order: Optional[int] = None
+    site_id: Optional[str] = None
 
 
 class ProjectResponse(BaseModel):
@@ -44,6 +46,7 @@ class ProjectResponse(BaseModel):
     status: ProjectStatus
     is_featured: bool
     sort_order: int
+    site_id: Optional[str] = None
     created_at: str
     updated_at: str
 

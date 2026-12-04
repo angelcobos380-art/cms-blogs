@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { Upload, X } from 'lucide-react';
 import { normalizeApiError } from '@core/api/errors';
+import { useSites } from '@settings';
 import { toast } from '@shared/components/Toaster';
 import { Button } from '@shared/components/ui/button';
 import { Dialog } from '@shared/components/ui/dialog';
@@ -25,6 +26,7 @@ export function ProjectFormDialog({
 }: ProjectFormDialogProps) {
   const createProject = useCreateProject();
   const updateProject = useUpdateProject();
+  const { data: sites = [] } = useSites();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const [title, setTitle] = useState('');
@@ -34,6 +36,7 @@ export function ProjectFormDialog({
   const [stack, setStack] = useState<string[]>([]);
   const [tagInput, setTagInput] = useState('');
   const [isFeatured, setIsFeatured] = useState(false);
+  const [siteId, setSiteId] = useState('');
   const [uploadingCover, setUploadingCover] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -50,6 +53,7 @@ export function ProjectFormDialog({
       setCoverImageUrl(project.cover_image_url ?? '');
       setStack(project.stack ?? []);
       setIsFeatured(project.is_featured);
+      setSiteId(project.site_id ?? '');
     } else {
       setTitle('');
       setDescription('');
@@ -57,6 +61,7 @@ export function ProjectFormDialog({
       setCoverImageUrl('');
       setStack([]);
       setIsFeatured(false);
+      setSiteId('');
     }
   }, [open, project]);
 
@@ -106,6 +111,7 @@ export function ProjectFormDialog({
       stack,
       is_featured: isFeatured,
       sort_order: project ? project.sort_order : nextSortOrder,
+      site_id: siteId || null,
     });
 
     if (!parsed.success) {
@@ -121,6 +127,7 @@ export function ProjectFormDialog({
       stack: parsed.data.stack,
       is_featured: parsed.data.is_featured,
       sort_order: parsed.data.sort_order,
+      site_id: parsed.data.site_id ?? null,
     };
 
     try {
@@ -285,6 +292,27 @@ export function ProjectFormDialog({
           />
           <span>Destacar proyecto</span>
         </label>
+
+        {sites.length > 0 && (
+          <div className="space-y-1.5">
+            <label htmlFor="project-site" className="text-xs font-medium text-[var(--fg-muted)]">
+              Sitio destino (opcional)
+            </label>
+            <select
+              id="project-site"
+              value={siteId}
+              onChange={(e) => setSiteId(e.target.value)}
+              className="h-9 w-full rounded-lg border bg-[var(--bg)] px-3 text-sm text-[var(--fg)]"
+            >
+              <option value="">Global (todos los sitios)</option>
+              {sites.map((s) => (
+                <option key={s.site_id} value={s.site_id}>
+                  {s.name}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
 
         {error && (
           <p className="text-xs text-[var(--danger)]" role="alert">

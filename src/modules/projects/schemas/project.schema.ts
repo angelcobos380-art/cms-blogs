@@ -22,6 +22,7 @@ export const projectSchema = z.object({
   stack: z.array(z.string().trim().min(1)).default([]),
   is_featured: z.boolean().default(false),
   sort_order: z.number().int().min(0).default(0),
+  site_id: z.string().nullable().optional(),
 });
 
 export type ProjectFormValues = z.infer<typeof projectSchema>;

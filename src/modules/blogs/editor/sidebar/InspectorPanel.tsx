@@ -14,6 +14,7 @@ import { Button } from '@shared/components/ui/button';
 import { Input } from '@shared/components/ui/input';
 import { cn } from '@shared/lib/cn';
 import { slugify } from '@shared/lib/slug';
+import { useSites } from '@settings';
 import type { Template } from '@templates';
 import { mediaApi } from '../../api/mediaApi';
 import type { SeoMeta } from '../../types/post.types';
@@ -32,6 +33,7 @@ interface InspectorPanelProps {
   excerpt: string;
   coverImageUrl: string;
   templateId: string | null;
+  siteId?: string | null;
   seo: SeoMeta;
   templates: Template[];
   readOnly?: boolean;
@@ -41,6 +43,7 @@ interface InspectorPanelProps {
     excerpt?: string | null;
     cover_image_url?: string | null;
     template_id?: string | null;
+    site_id?: string | null;
     seo?: SeoMeta | null;
   }) => void;
 }
@@ -53,11 +56,13 @@ export function InspectorPanel({
   excerpt,
   coverImageUrl,
   templateId,
+  siteId = null,
   seo,
   templates,
   readOnly = false,
   onChange,
 }: InspectorPanelProps) {
+  const { data: sites = [] } = useSites();
   const wordCount = useEditorStore((s) => s.wordCount);
   const outline = useEditorStore((s) => s.outline);
   const [tab, setTab] = useState<InspectorTab>('style');
@@ -261,6 +266,28 @@ export function InspectorPanel({
                 </option>
               ))}
             </select>
+
+            {sites.length > 0 && (
+              <div className="space-y-1.5 pt-2">
+                <label htmlFor="inspector-site" className="font-medium text-[var(--fg-muted)] block">
+                  Sitio destino
+                </label>
+                <select
+                  id="inspector-site"
+                  disabled={readOnly}
+                  value={siteId ?? ''}
+                  onChange={(e) => onChange({ site_id: e.target.value || null })}
+                  className="h-9 w-full rounded-lg border bg-[var(--bg)] px-2.5 text-xs text-[var(--fg)]"
+                >
+                  <option value="">Global (todos los sitios)</option>
+                  {sites.map((s) => (
+                    <option key={s.site_id} value={s.site_id}>
+                      {s.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
 
             {selectedTemplate && (
               <div className="rounded-lg border bg-[var(--bg-subtle)] p-2.5 flex items-center justify-between">

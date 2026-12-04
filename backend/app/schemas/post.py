@@ -23,6 +23,7 @@ class PostCreate(BaseModel):
     slug: Optional[str] = Field(None, max_length=140)
     tags: List[str] = Field(default_factory=list, max_length=10)
     template_id: Optional[str] = None
+    site_id: Optional[str] = None
     excerpt: Optional[str] = Field(None, max_length=300)
     cover_image_url: Optional[str] = Field(None, max_length=500)
     seo: Optional[SeoMeta] = None
@@ -37,6 +38,7 @@ class PostUpdate(BaseModel):
     slug: Optional[str] = Field(None, max_length=140)
     tags: Optional[List[str]] = Field(None, max_length=10)
     template_id: Optional[str] = None
+    site_id: Optional[str] = None
     excerpt: Optional[str] = Field(None, max_length=300)
     cover_image_url: Optional[str] = Field(None, max_length=500)
     seo: Optional[SeoMeta] = None
@@ -55,6 +57,7 @@ class PostListItem(BaseModel):
     excerpt: Optional[str] = None
     cover_image_url: Optional[str] = None
     template_id: Optional[str] = None
+    site_id: Optional[str] = None
     created_at: str
     updated_at: str
     published_at: Optional[str] = None
@@ -72,6 +75,7 @@ class PostResponse(BaseModel):
     cover_image_url: Optional[str] = None
     seo: Optional[Dict[str, Any]] = None
     template_id: Optional[str] = None
+    site_id: Optional[str] = None
     content_json: Optional[Dict[str, Any]] = None
     content_html: Optional[str] = None
     content: Optional[str] = None
@@ -90,6 +94,7 @@ class PublicPostListItem(BaseModel):
     excerpt: Optional[str] = None
     cover_image_url: Optional[str] = None
     tags: List[str] = Field(default_factory=list)
+    site_id: Optional[str] = None
     published_at: Optional[str] = None
 
     model_config = ConfigDict(from_attributes=True)
@@ -103,6 +108,7 @@ class PublicPostDetail(BaseModel):
     cover_image_url: Optional[str] = None
     seo: Optional[Dict[str, Any]] = None
     tags: List[str] = Field(default_factory=list)
+    site_id: Optional[str] = None
     published_at: Optional[str] = None
     content_html: Optional[str] = None
     content: Optional[str] = None

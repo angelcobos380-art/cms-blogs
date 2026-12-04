@@ -14,6 +14,7 @@ export default defineConfig({
       '@blogs': path.resolve(__dirname, 'src/modules/blogs'),
       '@templates': path.resolve(__dirname, 'src/modules/templates'),
       '@projects': path.resolve(__dirname, 'src/modules/projects'),
+      '@settings': path.resolve(__dirname, 'src/modules/settings'),
     },
   },
   build: {

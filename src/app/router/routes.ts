@@ -10,4 +10,5 @@ export const ROUTES = {
   TEMPLATE_NEW: '/templates/new',
   TEMPLATE_EDITOR: '/templates/:templateId',
   templateEditor: (templateId: string) => `/templates/${templateId}`,
+  SETTINGS: '/settings',
 } as const;
