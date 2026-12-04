@@ -18,7 +18,7 @@ export function PostsPerMonthChart({ data }: PostsPerMonthChartProps) {
             Creados
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <span className="h-2 w-2 rounded-sm bg-[#4f46e5]" />
+            <span className="h-2 w-2 rounded-sm bg-[var(--accent)]" />
             Publicados
           </span>
         </div>
@@ -48,7 +48,7 @@ export function PostsPerMonthChart({ data }: PostsPerMonthChartProps) {
               }}
             />
             <Bar dataKey="created" name="Creados" fill="#94a3b8" radius={[4, 4, 0, 0]} />
-            <Bar dataKey="published" name="Publicados" fill="#4f46e5" radius={[4, 4, 0, 0]} />
+            <Bar dataKey="published" name="Publicados" fill="var(--accent)" radius={[4, 4, 0, 0]} />
           </BarChart>
         </ResponsiveContainer>
       </div>
