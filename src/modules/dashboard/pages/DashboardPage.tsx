@@ -10,6 +10,7 @@ import { MetricCard } from '../components/MetricCard';
 import { PostsPerMonthChart } from '../components/PostsPerMonthChart';
 import { RankingTableCard } from '../components/RankingTableCard';
 import { RecentPostsTable } from '../components/RecentPostsTable';
+import { StaleDraftsCard } from '../components/StaleDraftsCard';
 import { TopTagsList } from '../components/TopTagsList';
 import { ViewsOverTimeChart } from '../components/ViewsOverTimeChart';
 import { useMetricsSummary } from '../hooks/useMetricsSummary';
@@ -148,6 +149,8 @@ export function DashboardPage() {
         <TopTagsList tags={summary.data?.top_tags ?? []} />
         <RecentPostsTable />
       </div>
+
+      <StaleDraftsCard />
 
       {/* Ranking Top al final a ancho completo */}
       <RankingTableCard

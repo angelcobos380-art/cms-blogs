@@ -139,6 +139,7 @@ def metrics_summary(
 
     by_status = {s.value: 0 for s in PostStatus}
     tag_counter: Counter = Counter()
+    tag_views: defaultdict[str, int] = defaultdict(int)
     created_per_month: defaultdict[str, int] = defaultdict(int)
     published_per_month: defaultdict[str, int] = defaultdict(int)
 
@@ -148,8 +149,10 @@ def metrics_summary(
         else:
             by_status[post.status] = by_status.get(post.status, 0) + 1
 
+        views_for_post = post_views_map.get(post.post_id, 0)
         for tag in post.tags or []:
             tag_counter[tag] += 1
+            tag_views[tag] += views_for_post
 
         if post.created_at and len(post.created_at) >= 7:
             created_per_month[post.created_at[:7]] += 1
@@ -176,7 +179,15 @@ def metrics_summary(
         for m in month_keys
     ]
 
-    top_tags = [TopTagItem(tag=t, count=c) for t, c in tag_counter.most_common(top)]
+    sorted_tags = sorted(
+        tag_counter.items(),
+        key=lambda item: (tag_views[item[0]], item[1]),
+        reverse=True,
+    )
+    top_tags = [
+        TopTagItem(tag=t, count=c, views=tag_views[t])
+        for t, c in sorted_tags[:top]
+    ]
 
     posts_with_views = sorted(
         posts,
