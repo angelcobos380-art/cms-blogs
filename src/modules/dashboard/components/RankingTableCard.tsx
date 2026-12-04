@@ -35,7 +35,7 @@ export function RankingTableCard({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-sm font-semibold">Ranking de artículos más vistos</h2>
-          <p className="text-xs text-[var(--fg-muted)]">{filtered.length} entradas</p>
+          <p className="text-xs text-[var(--fg-muted)] tabular-nums">{filtered.length} entradas</p>
         </div>
 
         <div className="flex items-center gap-2">
@@ -87,7 +87,7 @@ export function RankingTableCard({
                       isSelected ? 'bg-[var(--accent-soft)]' : 'hover:bg-[var(--bg-subtle)]/60'
                     }`}
                   >
-                    <td className="py-2.5 pr-3 font-semibold text-[var(--fg-muted)]">{idx + 1}</td>
+                    <td className="py-2.5 pr-3 font-semibold tabular-nums text-[var(--fg-muted)]">{idx + 1}</td>
                     <td className="py-2.5 pr-3">
                       <p className="font-medium line-clamp-1">{post.title}</p>
                       <p className="font-mono text-[11px] text-[var(--fg-muted)] truncate">
@@ -105,7 +105,7 @@ export function RankingTableCard({
                         <span className="font-mono tabular-nums w-8 text-right">{post.views}</span>
                       </div>
                     </td>
-                    <td className="py-2.5 pr-3 font-mono text-right text-[var(--fg-muted)]">
+                    <td className="py-2.5 pr-3 font-mono tabular-nums text-right text-[var(--fg-muted)]">
                       {sharePct}%
                     </td>
                     <td className="py-2.5 text-right" onClick={(e) => e.stopPropagation()}>
