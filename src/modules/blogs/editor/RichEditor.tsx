@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { EditorContent, useEditor, type Editor, type JSONContent } from '@tiptap/react';
 import type { TemplateTokens } from '@templates';
 import { AddSectionBar } from './blocks/AddSectionBar';
@@ -35,6 +35,14 @@ export function RichEditor({
 }: RichEditorProps) {
   const setStats = useEditorStore((s) => s.setStats);
   const [, setSelectionTick] = useState(0);
+  const titleRef = useRef<HTMLTextAreaElement>(null);
+
+  useEffect(() => {
+    const el = titleRef.current;
+    if (!el) return;
+    el.style.height = 'auto';
+    el.style.height = `${el.scrollHeight}px`;
+  }, [title]);
 
   const editor = useEditor({
     extensions: createEditorExtensions(),
@@ -87,13 +95,20 @@ export function RichEditor({
             </div>
           )}
 
-          <input
-            type="text"
+          <textarea
+            ref={titleRef}
+            rows={1}
             value={title}
             disabled={readOnly}
             onChange={(e) => onTitleChange(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault();
+                editor?.commands.focus('start');
+              }
+            }}
             placeholder="Título del artículo…"
-            className="w-full bg-transparent text-3xl md:text-4xl font-bold tracking-tight focus:outline-none [font-family:var(--cms-heading-font,inherit)] disabled:opacity-80"
+            className="w-full resize-none overflow-hidden bg-transparent text-3xl md:text-4xl font-semibold tracking-tight leading-tight focus:outline-none [font-family:var(--cms-heading-font,inherit)] disabled:opacity-80"
             style={{ textAlign: isCentered ? 'center' : 'left' }}
           />
         </header>
