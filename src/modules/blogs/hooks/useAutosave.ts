@@ -96,6 +96,12 @@ export function useAutosave(postId: string, status: PostStatus | undefined) {
     }
   }, [markSaved, postId, saveMutation, setSaveStatus]);
 
+  const discardPublishedChanges = useCallback(() => {
+    pendingRef.current = {};
+    clearLocalPublishedDraft(postId);
+    markSaved();
+  }, [markSaved, postId]);
+
   useEffect(() => {
     return () => {
       if (timerRef.current) clearTimeout(timerRef.current);
@@ -106,6 +112,7 @@ export function useAutosave(postId: string, status: PostStatus | undefined) {
     queueChange,
     flushDraft,
     commitPublishedChanges,
+    discardPublishedChanges,
     isSaving: saveMutation.isPending,
   };
 }

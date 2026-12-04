@@ -127,10 +127,10 @@ export function ViewsOverTimeChart({
               type="monotone"
               dataKey="views"
               name="Visitas"
-              stroke="#4f46e5"
+              stroke="var(--accent)"
               strokeWidth={2}
-              fillOpacity={0.12}
-              fill="#4f46e5"
+              fillOpacity={0.14}
+              fill="var(--accent)"
             />
           </AreaChart>
         </ResponsiveContainer>

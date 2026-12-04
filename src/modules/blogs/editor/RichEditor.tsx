@@ -3,6 +3,7 @@ import { EditorContent, useEditor, type Editor, type JSONContent } from '@tiptap
 import type { TemplateTokens } from '@templates';
 import { AddSectionBar } from './blocks/AddSectionBar';
 import { BlockControls } from './blocks/BlockControls';
+import { SlashCommandMenu } from './blocks/SlashCommandMenu';
 import { useEditorStore } from './editor.store';
 import { createEditorExtensions } from './extensions';
 import { countWordsFromDoc, extractOutline } from './serializers';
@@ -69,6 +70,7 @@ export function RichEditor({
     <div className="space-y-3">
       <EditorToolbar editor={editor} disabled={readOnly} />
       <BlockControls editor={editor} disabled={readOnly} />
+      <SlashCommandMenu editor={editor} disabled={readOnly} />
 
       <TemplateScope tokens={tokens}>
         <header className={isCentered ? 'text-center space-y-3 pb-6 border-b' : 'space-y-3 pb-6 border-b'}>

@@ -53,14 +53,28 @@ export function PostEditorPage() {
     content_html: string;
   } | null>(null);
 
-  const { queueChange, flushDraft, commitPublishedChanges, isSaving } = useAutosave(
-    postId,
-    post?.status,
-  );
+  const {
+    queueChange,
+    flushDraft,
+    commitPublishedChanges,
+    discardPublishedChanges,
+    isSaving,
+  } = useAutosave(postId, post?.status);
 
   useUnsavedChangesGuard(
     saveStatus === 'dirty' || saveStatus === 'saving' || saveStatus === 'local-pending',
   );
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === '\\') {
+        e.preventDefault();
+        toggleInspector();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [toggleInspector]);
 
   useEffect(() => {
     return () => resetEditor();
@@ -185,9 +199,14 @@ export function PostEditorPage() {
           )}
 
           {mode === 'edit' && (
-            <Button variant="outline" size="sm" onClick={toggleInspector}>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={toggleInspector}
+              title="Alternar panel lateral (Cmd/Ctrl + \\)"
+            >
               <PanelRight className="h-3.5 w-3.5" />
-              <span>{inspectorOpen ? 'Ocultar panel' : 'Panel'}</span>
+              <span>{inspectorOpen ? 'Modo enfoque' : 'Mostrar panel'}</span>
             </Button>
           )}
 
@@ -232,9 +251,63 @@ export function PostEditorPage() {
         </div>
       </div>
 
+      {isPublished && saveStatus === 'local-pending' && (
+        <div className="rounded-xl border border-[var(--accent)]/40 bg-[var(--accent-soft)] px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
+          <p className="text-xs font-medium text-[var(--fg)]">
+            Tienes cambios locales sin publicar en el sitio.
+          </p>
+          <div className="flex items-center gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={isSaving}
+              onClick={() => {
+                discardPublishedChanges();
+                setDraft({
+                  postId: post.post_id,
+                  title: post.title,
+                  slug: post.slug,
+                  tags: post.tags ?? [],
+                  excerpt: post.excerpt ?? '',
+                  cover_image_url: post.cover_image_url ?? '',
+                  template_id: post.template_id ?? null,
+                  seo: post.seo ?? {},
+                  content_json:
+                    (post.content_json as JSONContent | null) ?? markdownToTiptapDoc(post.content),
+                  content_html: post.content_html ?? '',
+                });
+                toast.info('Cambios locales descartados');
+              }}
+            >
+              Descartar
+            </Button>
+            <Button
+              size="sm"
+              disabled={isSaving}
+              onClick={async () => {
+                try {
+                  await commitPublishedChanges();
+                  toast.success('Publicación actualizada');
+                } catch {
+                  toast.error('No se pudo actualizar la publicación');
+                }
+              }}
+            >
+              Actualizar sitio
+            </Button>
+          </div>
+        </div>
+      )}
+
       {/* Superficie principal */}
       <div className="flex flex-col lg:flex-row gap-5 items-start">
-        <div className="flex-1 min-w-0 w-full">
+        <div
+          className={
+            mode === 'edit' && !inspectorOpen
+              ? 'flex-1 min-w-0 w-full max-w-3xl mx-auto'
+              : 'flex-1 min-w-0 w-full'
+          }
+        >
           {mode === 'edit' ? (
             <RichEditor
               title={draft.title}

@@ -1,4 +1,88 @@
 import type { Editor } from '@tiptap/react';
+import {
+  AlertCircle,
+  Code2,
+  Heading2,
+  Heading3,
+  List,
+  Minus,
+  Pilcrow,
+  Quote,
+} from 'lucide-react';
+
+export const SECTION_ITEMS = [
+  { id: 'paragraph', label: 'Párrafo', icon: Pilcrow },
+  { id: 'h2', label: 'H2', icon: Heading2 },
+  { id: 'h3', label: 'H3', icon: Heading3 },
+  { id: 'callout', label: 'Callout', icon: AlertCircle },
+  { id: 'code', label: 'Código', icon: Code2 },
+  { id: 'quote', label: 'Cita', icon: Quote },
+  { id: 'list', label: 'Lista', icon: List },
+  { id: 'hr', label: 'Divisor', icon: Minus },
+] as const;
+
+export type SectionBlockId = (typeof SECTION_ITEMS)[number]['id'];
+
+export function insertSectionBlock(
+  editor: Editor,
+  type: SectionBlockId,
+  replaceRange?: { from: number; to: number },
+) {
+  let chain = editor.chain().focus();
+  if (replaceRange) {
+    chain = chain.deleteRange(replaceRange);
+  }
+
+  switch (type) {
+    case 'paragraph':
+      chain.insertContent({ type: 'paragraph' }).run();
+      break;
+    case 'h2':
+      chain
+        .insertContent({
+          type: 'heading',
+          attrs: { level: 2 },
+          content: [{ type: 'text', text: 'Nuevo subtítulo' }],
+        })
+        .run();
+      break;
+    case 'h3':
+      chain
+        .insertContent({
+          type: 'heading',
+          attrs: { level: 3 },
+          content: [{ type: 'text', text: 'Subsección' }],
+        })
+        .run();
+      break;
+    case 'callout':
+      chain
+        .insertContent({
+          type: 'callout',
+          attrs: { variant: 'info' },
+          content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Nota destacada…' }] }],
+        })
+        .run();
+      break;
+    case 'code':
+      chain.insertContent({ type: 'codeBlock', attrs: { language: 'ts' } }).run();
+      break;
+    case 'quote':
+      chain
+        .insertContent({
+          type: 'blockquote',
+          content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Cita destacada…' }] }],
+        })
+        .run();
+      break;
+    case 'list':
+      chain.toggleBulletList().run();
+      break;
+    case 'hr':
+      chain.setHorizontalRule().run();
+      break;
+  }
+}
 
 export function getActiveTopBlockIndex(editor: Editor): number {
   const { $from } = editor.state.selection;
