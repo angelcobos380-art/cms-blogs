@@ -10,7 +10,6 @@ export function TopTagsList({ tags }: TopTagsListProps) {
     <div className="rounded-2xl border bg-[var(--card)] p-5 space-y-4">
       <div>
         <h2 className="text-sm font-semibold">Tags principales</h2>
-        <p className="text-xs text-[var(--fg-muted)]">Haz clic para filtrar el listado</p>
       </div>
 
       {tags.length === 0 ? (

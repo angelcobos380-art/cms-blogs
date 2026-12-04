@@ -1,12 +1,4 @@
-import {
-  Area,
-  AreaChart,
-  CartesianGrid,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from 'recharts';
+import { Area, AreaChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import type { ViewsGranularity, ViewsRange } from '../types/metrics.types';
 
 interface ViewsOverTimeChartProps {
@@ -111,13 +103,6 @@ export function ViewsOverTimeChart({
       <div className="h-64 w-full">
         <ResponsiveContainer width="100%" height="100%">
           <AreaChart data={series} margin={{ top: 8, right: 8, left: -20, bottom: 0 }}>
-            <defs>
-              <linearGradient id="viewsFill" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="5%" stopColor="#4f46e5" stopOpacity={0.32} />
-                <stop offset="95%" stopColor="#4f46e5" stopOpacity={0.0} />
-              </linearGradient>
-            </defs>
-            <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" vertical={false} />
             <XAxis
               dataKey="date"
               tick={{ fontSize: 11, fill: 'var(--fg-muted)' }}
@@ -144,8 +129,8 @@ export function ViewsOverTimeChart({
               name="Visitas"
               stroke="#4f46e5"
               strokeWidth={2}
-              fillOpacity={1}
-              fill="url(#viewsFill)"
+              fillOpacity={0.12}
+              fill="#4f46e5"
             />
           </AreaChart>
         </ResponsiveContainer>

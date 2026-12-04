@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { Archive, ArrowRight, Copy, Lightbulb, RotateCcw, Star, Trash2 } from 'lucide-react';
+import { Archive, Copy, Lightbulb, RotateCcw, Star, Trash2 } from 'lucide-react';
 import { ROUTES } from '@app/router/routes';
 import { StatusBadge } from '@shared/components/StatusBadge';
 import { Button } from '@shared/components/ui/button';
@@ -116,7 +116,6 @@ export function TemplateCard({
         <Link to={ROUTES.templateEditor(template.template_id)} className="flex-1">
           <Button className="w-full" size="sm">
             <span>Editar</span>
-            <ArrowRight className="h-3.5 w-3.5" />
           </Button>
         </Link>
 

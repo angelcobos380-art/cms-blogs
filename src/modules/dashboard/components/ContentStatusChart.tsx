@@ -26,7 +26,6 @@ export function ContentStatusChart({ byStatus }: ContentStatusChartProps) {
     <div className="rounded-2xl border bg-[var(--card)] p-5 flex flex-col justify-between gap-4">
       <div>
         <h2 className="text-sm font-semibold">Salud del contenido</h2>
-        <p className="text-xs text-[var(--fg-muted)]">Distribución por estado editorial</p>
       </div>
 
       {total === 0 ? (
