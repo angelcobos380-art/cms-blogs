@@ -27,9 +27,9 @@ export default tseslint.config(
         {
           patterns: [
             {
-              group: ['@dashboard/*/*', '@blogs/*/*', '@templates/*/*', '@projects/*/*'],
+              group: ['@dashboard/*/*', '@blogs/*/*', '@templates/*/*', '@projects/*/*', '@settings/*/*'],
               message:
-                'Importa solo desde el entrypoint público del módulo (@dashboard, @blogs, @templates, @projects) para mantener el desacoplamiento.',
+                'Importa solo desde el entrypoint público del módulo (@dashboard, @blogs, @templates, @projects, @settings) para mantener el desacoplamiento.',
             },
           ],
         },

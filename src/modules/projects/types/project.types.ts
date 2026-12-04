@@ -11,6 +11,7 @@ export interface Project {
   status: ProjectStatus;
   is_featured: boolean;
   sort_order: number;
+  site_id?: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -23,6 +24,7 @@ export interface ProjectPayload {
   stack: string[];
   is_featured: boolean;
   sort_order: number;
+  site_id?: string | null;
 }
 
 export type ProjectUpdatePayload = Partial<ProjectPayload>;

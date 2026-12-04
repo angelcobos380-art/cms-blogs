@@ -7,6 +7,7 @@ export const createPostSchema = z.object({
     .min(1, 'El título es obligatorio')
     .max(120, 'El título no puede superar los 120 caracteres'),
   template_id: z.string().nullable().optional(),
+  site_id: z.string().nullable().optional(),
 });
 
 export type CreatePostFormValues = z.infer<typeof createPostSchema>;

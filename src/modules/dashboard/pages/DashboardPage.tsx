@@ -2,6 +2,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { Download, Plus } from 'lucide-react';
 import { ROUTES } from '@app/router/routes';
 import { normalizeApiError } from '@core/api/errors';
+import { useSites } from '@settings';
 import { ErrorState } from '@shared/components/ErrorState';
 import { PageHeader } from '@shared/components/PageHeader';
 import { Button } from '@shared/components/ui/button';
@@ -35,20 +36,32 @@ export function DashboardPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const rangeParam = searchParams.get('range');
   const selectedPostId = searchParams.get('post') ?? '';
+  const selectedSiteId = searchParams.get('site') ?? '';
 
   const range: ViewsRange =
     rangeParam === '7d' || rangeParam === '30d' || rangeParam === '12m' ? rangeParam : '30d';
   const granularity: ViewsGranularity = range === '12m' ? 'week' : 'day';
 
-  const summary = useMetricsSummary(12, 10);
-  const views = useViewsSeries(range, granularity, selectedPostId || undefined);
+  const { data: sites = [] } = useSites();
+  const summary = useMetricsSummary(12, 10, selectedSiteId || undefined);
+  const views = useViewsSeries(
+    range,
+    granularity,
+    selectedPostId || undefined,
+    selectedSiteId || undefined,
+  );
 
-  const updateQuery = (next: { range?: ViewsRange; post?: string }) => {
+  const updateQuery = (next: { range?: ViewsRange; post?: string; site?: string }) => {
     const params = new URLSearchParams(searchParams);
     if (next.range) params.set('range', next.range);
     if (next.post !== undefined) {
       if (next.post) params.set('post', next.post);
       else params.delete('post');
+    }
+    if (next.site !== undefined) {
+      if (next.site) params.set('site', next.site);
+      else params.delete('site');
+      params.delete('post');
     }
     setSearchParams(params, { replace: true });
   };
@@ -70,12 +83,16 @@ export function DashboardPage() {
   const selectedPostTitle = selectedPostId
     ? topPosts.find((p) => p.post_id === selectedPostId)?.title
     : undefined;
+  const selectedSiteName = selectedSiteId
+    ? sites.find((s) => s.site_id === selectedSiteId)?.name
+    : undefined;
 
   const handleExportCsv = () => {
     downloadMetricsCsv({
       range,
       granularity,
       selectedPostTitle,
+      siteName: selectedSiteName,
       kpis: {
         periodViews,
         totalViews,
@@ -96,6 +113,21 @@ export function DashboardPage() {
         title="Dashboard"
         actions={
           <>
+            {sites.length > 0 && (
+              <select
+                aria-label="Filtrar por sitio"
+                value={selectedSiteId}
+                onChange={(e) => updateQuery({ site: e.target.value })}
+                className="h-9 rounded-lg border bg-[var(--card)] px-2.5 text-xs text-[var(--fg)]"
+              >
+                <option value="">Todos los sitios</option>
+                {sites.map((s) => (
+                  <option key={s.site_id} value={s.site_id}>
+                    {s.name}
+                  </option>
+                ))}
+              </select>
+            )}
             <Button
               variant="outline"
               size="sm"

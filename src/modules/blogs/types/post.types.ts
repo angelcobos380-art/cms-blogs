@@ -15,6 +15,7 @@ export interface PostListItem {
   excerpt: string | null;
   cover_image_url: string | null;
   template_id: string | null;
+  site_id?: string | null;
   created_at: string;
   updated_at: string;
   published_at: string | null;
@@ -42,6 +43,7 @@ export interface CreatePostPayload {
   slug?: string;
   tags?: string[];
   template_id?: string | null;
+  site_id?: string | null;
   excerpt?: string | null;
 }
 
@@ -50,6 +52,7 @@ export interface PatchPostPayload {
   slug?: string;
   tags?: string[];
   template_id?: string | null;
+  site_id?: string | null;
   excerpt?: string | null;
   cover_image_url?: string | null;
   seo?: SeoMeta | null;

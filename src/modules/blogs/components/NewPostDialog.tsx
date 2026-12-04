@@ -6,6 +6,7 @@ import { Button } from '@shared/components/ui/button';
 import { Dialog } from '@shared/components/ui/dialog';
 import { Input } from '@shared/components/ui/input';
 import { toast } from '@shared/components/Toaster';
+import { useSites } from '@settings';
 import { useTemplates } from '@templates';
 import { useCreatePost } from '../hooks/useSavePost';
 import { createPostSchema } from '../schemas/post.schema';
@@ -19,8 +20,10 @@ export function NewPostDialog({ open, onClose }: NewPostDialogProps) {
   const navigate = useNavigate();
   const createPost = useCreatePost();
   const { data: templatesData } = useTemplates('ACTIVA');
+  const { data: sites = [] } = useSites();
   const [title, setTitle] = useState('');
   const [templateId, setTemplateId] = useState('');
+  const [siteId, setSiteId] = useState('');
   const [validationError, setValidationError] = useState<string | null>(null);
 
   const handleSubmit = async (e: FormEvent) => {
@@ -30,6 +33,7 @@ export function NewPostDialog({ open, onClose }: NewPostDialogProps) {
     const parsed = createPostSchema.safeParse({
       title,
       template_id: templateId || null,
+      site_id: siteId || null,
     });
     if (!parsed.success) {
       setValidationError(parsed.error.issues[0]?.message ?? 'Datos inválidos');
@@ -40,9 +44,11 @@ export function NewPostDialog({ open, onClose }: NewPostDialogProps) {
       const created = await createPost.mutateAsync({
         title: parsed.data.title,
         template_id: parsed.data.template_id,
+        site_id: parsed.data.site_id,
       });
       setTitle('');
       setTemplateId('');
+      setSiteId('');
       onClose();
       toast.success('Borrador creado');
       navigate(ROUTES.blogEditor(created.post_id));
@@ -90,6 +96,27 @@ export function NewPostDialog({ open, onClose }: NewPostDialogProps) {
             ))}
           </select>
         </div>
+
+        {sites.length > 0 && (
+          <div className="space-y-1.5">
+            <label htmlFor="new-post-site" className="text-xs font-medium text-[var(--fg-muted)]">
+              Sitio destino (opcional)
+            </label>
+            <select
+              id="new-post-site"
+              value={siteId}
+              onChange={(e) => setSiteId(e.target.value)}
+              className="h-9 w-full rounded-lg border bg-[var(--bg)] px-3 text-sm text-[var(--fg)]"
+            >
+              <option value="">Global (todos los sitios)</option>
+              {sites.map((site) => (
+                <option key={site.site_id} value={site.site_id}>
+                  {site.name}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
 
         {validationError && (
           <p className="text-xs text-[var(--danger)]" role="alert">

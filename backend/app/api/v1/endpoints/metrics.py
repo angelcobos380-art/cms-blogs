@@ -52,9 +52,11 @@ def record_post_view(slug: str, session: Session = Depends(get_session)):
     today_str = _today_utc().isoformat()
     daily = session.get(PostViewDaily, (post.post_id, today_str))
     if daily is None:
-        daily = PostViewDaily(post_id=post.post_id, date=today_str, count=1)
+        daily = PostViewDaily(post_id=post.post_id, date=today_str, site_id=post.site_id, count=1)
     else:
         daily.count += 1
+        if daily.site_id is None and post.site_id is not None:
+            daily.site_id = post.site_id
     session.add(daily)
 
     session.commit()
@@ -81,9 +83,18 @@ def record_project_view(slug: str, session: Session = Depends(get_session)):
 
 
 @router.get("/metrics/overview", response_model=MetricsOverview)
-def metrics_overview(session: Session = Depends(get_session), current_user: dict = Depends(get_current_user)):
-    posts = session.exec(select(Post)).all()
-    projects = session.exec(select(Project)).all()
+def metrics_overview(
+    site_id: Optional[str] = None,
+    session: Session = Depends(get_session),
+    current_user: dict = Depends(get_current_user),
+):
+    post_stmt = select(Post)
+    project_stmt = select(Project)
+    if site_id:
+        post_stmt = post_stmt.where(Post.site_id == site_id)
+        project_stmt = project_stmt.where(Project.site_id == site_id)
+    posts = session.exec(post_stmt).all()
+    projects = session.exec(project_stmt).all()
     post_views_map = {v.post_id: v for v in session.exec(select(PostView)).all()}
     project_views_map = {v.project_id: v for v in session.exec(select(ProjectView)).all()}
 
@@ -131,10 +142,14 @@ def metrics_overview(session: Session = Depends(get_session), current_user: dict
 def metrics_summary(
     months: int = Query(12, ge=1, le=36),
     top: int = Query(5, ge=1, le=20),
+    site_id: Optional[str] = None,
     session: Session = Depends(get_session),
     current_user: dict = Depends(get_current_user),
 ):
-    posts = session.exec(select(Post)).all()
+    stmt = select(Post)
+    if site_id:
+        stmt = stmt.where(Post.site_id == site_id)
+    posts = session.exec(stmt).all()
     post_views_map = {v.post_id: v.count for v in session.exec(select(PostView)).all()}
 
     by_status = {s.value: 0 for s in PostStatus}
@@ -208,7 +223,7 @@ def metrics_summary(
         totals=SummaryTotals(
             posts=len(posts),
             by_status=by_status,
-            views=sum(post_views_map.values()),
+            views=sum(post_views_map.get(p.post_id, 0) for p in posts),
         ),
         top_tags=top_tags,
         posts_per_month=posts_per_month,
@@ -222,6 +237,7 @@ def metrics_views(
     to_date: Optional[str] = Query(None, alias="to"),
     granularity: Literal["day", "week"] = "day",
     post_id: Optional[str] = None,
+    site_id: Optional[str] = None,
     session: Session = Depends(get_session),
     current_user: dict = Depends(get_current_user),
 ):
@@ -254,6 +270,11 @@ def metrics_views(
         stmt = stmt.where(PostViewDaily.post_id == post_id)
 
     rows = session.exec(stmt).all()
+    if site_id:
+        site_post_ids = {
+            p.post_id for p in session.exec(select(Post).where(Post.site_id == site_id)).all()
+        }
+        rows = [r for r in rows if r.site_id == site_id or r.post_id in site_post_ids]
     daily_totals: defaultdict[str, int] = defaultdict(int)
     for row in rows:
         daily_totals[row.date] += row.count

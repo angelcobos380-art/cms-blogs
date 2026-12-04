@@ -27,7 +27,9 @@
       "@templates": ["src/modules/templates/index.ts"],
       "@templates/*": ["src/modules/templates/*"],
       "@projects": ["src/modules/projects/index.ts"],
-      "@projects/*": ["src/modules/projects/*"]
+      "@projects/*": ["src/modules/projects/*"],
+      "@settings": ["src/modules/settings/index.ts"],
+      "@settings/*": ["src/modules/settings/*"]
     }
   },
   "include": ["src"]

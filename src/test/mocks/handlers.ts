@@ -1,6 +1,7 @@
 import { http, HttpResponse } from 'msw';
 import type { Post } from '@blogs';
 import type { Project } from '@projects';
+import type { Site } from '@settings';
 import { slugify } from '@shared/lib/slug';
 
 const API = 'http://localhost:8000/api/v1';
@@ -147,6 +148,19 @@ export const mockTemplates = [
         code: { radius: 12, showLanguageBadge: true },
       },
     },
+    created_at: '2026-11-25T00:00:00+00:00',
+    updated_at: '2026-11-25T00:00:00+00:00',
+  },
+];
+
+export const mockSites: Site[] = [
+  {
+    site_id: '019a-site-01',
+    name: 'Blog Principal',
+    slug: 'blog-principal',
+    domain: 'https://blog.example.com',
+    webhook_url: 'https://hook.example.com/1',
+    is_active: true,
     created_at: '2026-11-25T00:00:00+00:00',
     updated_at: '2026-11-25T00:00:00+00:00',
   },
@@ -576,6 +590,47 @@ export const handlers = [
     const idx = mockProjects.findIndex((p) => p.project_id === params.projectId);
     if (idx === -1) return HttpResponse.json({ detail: 'Proyecto no encontrado.' }, { status: 404 });
     mockProjects.splice(idx, 1);
+    return new HttpResponse(null, { status: 204 });
+  }),
+
+  http.get(`${API}/sites`, () => {
+    return HttpResponse.json(mockSites);
+  }),
+
+  http.post(`${API}/sites`, async ({ request }) => {
+    const body = (await request.json()) as Partial<Site>;
+    const now = new Date().toISOString();
+    const name = body.name ?? 'Sitio';
+    const created: Site = {
+      site_id: `019a-site-${Date.now()}`,
+      name,
+      slug: slugify(name),
+      domain: body.domain ?? null,
+      webhook_url: body.webhook_url ?? null,
+      is_active: body.is_active ?? true,
+      created_at: now,
+      updated_at: now,
+    };
+    mockSites.push(created);
+    return HttpResponse.json(created, { status: 201 });
+  }),
+
+  http.put(`${API}/sites/:siteId`, async ({ params, request }) => {
+    const idx = mockSites.findIndex((s) => s.site_id === params.siteId);
+    if (idx === -1) return HttpResponse.json({ detail: 'Sitio no encontrado.' }, { status: 404 });
+    const body = (await request.json()) as Partial<Site>;
+    mockSites[idx] = {
+      ...mockSites[idx],
+      ...body,
+      updated_at: new Date().toISOString(),
+    };
+    return HttpResponse.json(mockSites[idx]);
+  }),
+
+  http.delete(`${API}/sites/:siteId`, ({ params }) => {
+    const idx = mockSites.findIndex((s) => s.site_id === params.siteId);
+    if (idx === -1) return HttpResponse.json({ detail: 'Sitio no encontrado.' }, { status: 404 });
+    mockSites.splice(idx, 1);
     return new HttpResponse(null, { status: 204 });
   }),
 ];
