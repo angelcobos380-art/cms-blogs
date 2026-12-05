@@ -1,15 +1,27 @@
 import { useState } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
-import { FileText, LayoutDashboard, Palette, PanelLeftClose, PanelLeftOpen, Plus, X } from 'lucide-react';
+import {
+  FileText,
+  FolderKanban,
+  LayoutDashboard,
+  Palette,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Plus,
+  Settings,
+  X,
+} from 'lucide-react';
 import { ROUTES } from '@app/router/routes';
 import { useAuth } from '@core/auth/useAuth';
 import { env } from '@core/config/env';
+import { useSettingsStore } from '@settings';
 import { Button } from '@shared/components/ui/button';
 import { cn } from '@shared/lib/cn';
 
 const NAV_ITEMS = [
   { to: ROUTES.DASHBOARD, label: 'Dashboard', icon: LayoutDashboard },
   { to: ROUTES.BLOGS, label: 'Blogs', icon: FileText },
+  { to: ROUTES.PROJECTS, label: 'Proyectos', icon: FolderKanban },
   { to: ROUTES.TEMPLATES, label: 'Plantillas', icon: Palette },
 ] as const;
 
@@ -21,7 +33,12 @@ interface SidebarProps {
 export function Sidebar({ mobileOpen = false, onCloseMobile }: SidebarProps) {
   const navigate = useNavigate();
   const { user } = useAuth();
+  const projectsEnabled = useSettingsStore((s) => s.projectsEnabled);
   const [collapsed, setCollapsed] = useState(false);
+
+  const visibleNavItems = projectsEnabled
+    ? NAV_ITEMS
+    : NAV_ITEMS.filter((item) => item.to !== ROUTES.PROJECTS);
 
   const handleQuickNew = () => {
     onCloseMobile?.();
@@ -84,7 +101,7 @@ export function Sidebar({ mobileOpen = false, onCloseMobile }: SidebarProps) {
 
         {/* Navigation */}
         <nav className="space-y-1" aria-label="Navegación principal">
-          {NAV_ITEMS.map(({ to, label, icon: Icon }) => (
+          {visibleNavItems.map(({ to, label, icon: Icon }) => (
             <NavLink
               key={to}
               to={to}
@@ -107,10 +124,28 @@ export function Sidebar({ mobileOpen = false, onCloseMobile }: SidebarProps) {
         </nav>
       </div>
 
-      {/* Bottom: Account */}
-      <div className={cn('flex items-center gap-2 pt-3 border-t text-xs', isCollapsed ? 'justify-center px-2' : 'px-3')}>
+      {/* Bottom: Settings + Account */}
+      <div className="space-y-2 pt-3 border-t">
+        <NavLink
+          to={ROUTES.SETTINGS}
+          title={isCollapsed ? 'Configuración' : undefined}
+          onClick={onCloseMobile}
+          className={({ isActive }) =>
+            cn(
+              'flex items-center gap-3 rounded-xl py-2 text-xs transition-colors duration-150 ease-out',
+              isCollapsed ? 'justify-center px-2' : 'px-3',
+              isActive
+                ? 'bg-[var(--accent-soft)] text-[var(--accent)] font-semibold'
+                : 'text-[var(--fg-muted)] hover:bg-[var(--bg-subtle)] hover:text-[var(--fg)] font-medium',
+            )
+          }
+        >
+          <Settings className="h-4 w-4 shrink-0" />
+          {!isCollapsed && <span>Configuración</span>}
+        </NavLink>
+
         {!isCollapsed && (
-          <div className="min-w-0">
+          <div className="px-3 text-xs min-w-0">
             <p className="font-medium truncate">{user?.email ?? 'Admin'}</p>
             <p className="text-[11px] text-[var(--fg-muted)]">{user?.role ?? 'ADMIN'}</p>
           </div>

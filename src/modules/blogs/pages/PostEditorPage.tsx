@@ -48,6 +48,7 @@ export function PostEditorPage() {
     excerpt: string;
     cover_image_url: string;
     template_id: string | null;
+    site_id?: string | null;
     seo: SeoMeta;
     content_json: JSONContent;
     content_html: string;
@@ -97,6 +98,7 @@ export function PostEditorPage() {
       excerpt: localPublished?.excerpt ?? post.excerpt ?? '',
       cover_image_url: localPublished?.cover_image_url ?? post.cover_image_url ?? '',
       template_id: localPublished?.template_id !== undefined ? localPublished.template_id : post.template_id,
+      site_id: post.site_id ?? null,
       seo: (localPublished?.seo ?? post.seo ?? {}) as SeoMeta,
       content_json: initialDoc,
       content_html: localPublished?.content_html ?? post.content_html ?? '',
@@ -355,6 +357,7 @@ export function PostEditorPage() {
             excerpt={draft.excerpt}
             coverImageUrl={draft.cover_image_url}
             templateId={draft.template_id}
+            siteId={draft.site_id ?? null}
             seo={draft.seo}
             templates={templates}
             readOnly={isArchived}
@@ -372,6 +375,7 @@ export function PostEditorPage() {
                       : prev.cover_image_url,
                   template_id:
                     patch.template_id !== undefined ? patch.template_id : prev.template_id,
+                  site_id: patch.site_id !== undefined ? patch.site_id : prev.site_id,
                   seo: patch.seo !== undefined ? (patch.seo ?? {}) : prev.seo,
                 };
               });

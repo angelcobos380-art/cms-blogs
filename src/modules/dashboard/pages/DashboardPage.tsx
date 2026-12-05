@@ -1,10 +1,17 @@
+import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { BarChart3, CheckCircle2, Eye, FileEdit, Plus } from 'lucide-react';
+import { ChevronDown, Download, Plus } from 'lucide-react';
 import { ROUTES } from '@app/router/routes';
+import type { PostListItem } from '@blogs';
 import { normalizeApiError } from '@core/api/errors';
+import { httpClient } from '@core/api/httpClient';
+import type { Paginated } from '@core/api/pagination';
+import { useSites } from '@settings';
 import { ErrorState } from '@shared/components/ErrorState';
 import { PageHeader } from '@shared/components/PageHeader';
+import { toast } from '@shared/components/Toaster';
 import { Button } from '@shared/components/ui/button';
+import { metricsApi } from '../api/metricsApi';
 import { ContentStatusChart } from '../components/ContentStatusChart';
 import { MetricCard } from '../components/MetricCard';
 import { PostsPerMonthChart } from '../components/PostsPerMonthChart';
@@ -15,6 +22,11 @@ import { TopTagsList } from '../components/TopTagsList';
 import { ViewsOverTimeChart } from '../components/ViewsOverTimeChart';
 import { useMetricsSummary } from '../hooks/useMetricsSummary';
 import { useViewsSeries } from '../hooks/useViewsSeries';
+import {
+  downloadPostsReportCsv,
+  downloadViewsSeriesCsv,
+  type PostReportRow,
+} from '../lib/exportMetricsCsv';
 import type { ViewsGranularity, ViewsRange } from '../types/metrics.types';
 
 function computeTrendDelta(series: Array<{ views: number }>): { label: string; positive: boolean } | null {
@@ -32,28 +44,37 @@ function computeTrendDelta(series: Array<{ views: number }>): { label: string; p
 
 export function DashboardPage() {
   const [searchParams, setSearchParams] = useSearchParams();
+  const [exportMenuOpen, setExportMenuOpen] = useState(false);
+  const [exporting, setExporting] = useState(false);
+
   const rangeParam = searchParams.get('range');
-  const granularityParam = searchParams.get('granularity');
   const selectedPostId = searchParams.get('post') ?? '';
+  const selectedSiteId = searchParams.get('site') ?? '';
 
   const range: ViewsRange =
     rangeParam === '7d' || rangeParam === '30d' || rangeParam === '12m' ? rangeParam : '30d';
-  const granularity: ViewsGranularity = granularityParam === 'week' ? 'week' : 'day';
+  const granularity: ViewsGranularity = range === '12m' ? 'week' : 'day';
 
-  const summary = useMetricsSummary(12, 10);
-  const views = useViewsSeries(range, granularity, selectedPostId || undefined);
+  const { data: sites = [] } = useSites();
+  const summary = useMetricsSummary(12, 10, selectedSiteId || undefined);
+  const views = useViewsSeries(
+    range,
+    granularity,
+    selectedPostId || undefined,
+    selectedSiteId || undefined,
+  );
 
-  const updateQuery = (next: {
-    range?: ViewsRange;
-    granularity?: ViewsGranularity;
-    post?: string;
-  }) => {
+  const updateQuery = (next: { range?: ViewsRange; post?: string; site?: string }) => {
     const params = new URLSearchParams(searchParams);
     if (next.range) params.set('range', next.range);
-    if (next.granularity) params.set('granularity', next.granularity);
     if (next.post !== undefined) {
       if (next.post) params.set('post', next.post);
       else params.delete('post');
+    }
+    if (next.site !== undefined) {
+      if (next.site) params.set('site', next.site);
+      else params.delete('site');
+      params.delete('post');
     }
     setSearchParams(params, { replace: true });
   };
@@ -72,17 +93,141 @@ export function DashboardPage() {
   const trendDelta = computeTrendDelta(series);
   const topPosts = summary.data?.top_posts ?? [];
 
+  const selectedPostTitle = selectedPostId
+    ? topPosts.find((p) => p.post_id === selectedPostId)?.title
+    : undefined;
+  const selectedSiteName = selectedSiteId
+    ? sites.find((s) => s.site_id === selectedSiteId)?.name
+    : undefined;
+
+  const handleExportPostsCsv = async () => {
+    setExportMenuOpen(false);
+    setExporting(true);
+    try {
+      const siteId = selectedSiteId || undefined;
+      const [overview, postsRes] = await Promise.all([
+        metricsApi.overview(siteId),
+        httpClient.get<Paginated<PostListItem>>('/posts', {
+          params: { page: 1, page_size: 100, sort: '-updated_at', ...(siteId ? { site_id: siteId } : {}) },
+        }),
+      ]);
+
+      const viewsMap = new Map(overview.posts.map((p) => [p.post_id, p]));
+      const sitesMap = new Map(sites.map((s) => [s.site_id, s.name]));
+      const totalSiteViews = overview.total_post_views;
+
+      const filteredPosts = selectedPostId
+        ? postsRes.data.items.filter((p) => p.post_id === selectedPostId)
+        : postsRes.data.items;
+
+      const rows: PostReportRow[] = filteredPosts.map((post) => {
+        const metrics = viewsMap.get(post.post_id);
+        const postViews = metrics?.views ?? 0;
+        return {
+          title: post.title,
+          slug: post.slug,
+          status: post.status,
+          tags: post.tags ?? [],
+          siteName: post.site_id ? (sitesMap.get(post.site_id) ?? post.site_id) : 'Global',
+          views: postViews,
+          trafficSharePct: totalSiteViews > 0 ? Math.round((postViews / totalSiteViews) * 100) : 0,
+          lastViewedAt: metrics?.last_viewed_at ?? null,
+          publishedAt: post.published_at,
+          updatedAt: post.updated_at,
+        };
+      });
+
+      downloadPostsReportCsv(rows, selectedSiteId ? 'sitio' : 'todos');
+    } catch (err) {
+      toast.error(normalizeApiError(err).message);
+    } finally {
+      setExporting(false);
+    }
+  };
+
+  const handleExportSeriesCsv = () => {
+    setExportMenuOpen(false);
+    downloadViewsSeriesCsv({
+      range,
+      granularity,
+      selectedPostTitle,
+      siteName: selectedSiteName,
+      series,
+    });
+  };
+
   return (
     <div className="max-w-6xl mx-auto space-y-6">
       <PageHeader
         title="Dashboard"
         actions={
-          <Link to={`${ROUTES.BLOGS}?new=1`}>
-            <Button size="sm">
-              <Plus className="h-4 w-4" />
-              <span>Nuevo borrador</span>
-            </Button>
-          </Link>
+          <>
+            {sites.length > 0 && (
+              <select
+                aria-label="Filtrar por sitio"
+                value={selectedSiteId}
+                onChange={(e) => updateQuery({ site: e.target.value })}
+                className="h-9 rounded-lg border bg-[var(--card)] px-2.5 text-xs text-[var(--fg)]"
+              >
+                <option value="">Todos los sitios</option>
+                {sites.map((s) => (
+                  <option key={s.site_id} value={s.site_id}>
+                    {s.name}
+                  </option>
+                ))}
+              </select>
+            )}
+
+            <div className="relative">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setExportMenuOpen((prev) => !prev)}
+                disabled={summary.isLoading || views.isLoading || exporting}
+                aria-expanded={exportMenuOpen}
+                aria-haspopup="menu"
+              >
+                <Download className="h-4 w-4" />
+                <span>{exporting ? 'Exportando…' : 'Exportar CSV'}</span>
+                <ChevronDown className="h-3.5 w-3.5 opacity-70" />
+              </Button>
+
+              {exportMenuOpen && (
+                <div
+                  role="menu"
+                  className="absolute right-0 mt-1.5 w-56 rounded-xl border bg-[var(--card)] p-1 shadow-lg z-20"
+                >
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={handleExportPostsCsv}
+                    className="w-full text-left rounded-lg px-3 py-2 text-xs hover:bg-[var(--bg-subtle)] cursor-pointer"
+                  >
+                    <p className="font-medium text-[var(--fg)]">Rendimiento por artículo</p>
+                    <p className="text-[11px] text-[var(--fg-muted)]">Estado, tags, vistas y tráfico</p>
+                  </button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={handleExportSeriesCsv}
+                    className="w-full text-left rounded-lg px-3 py-2 text-xs hover:bg-[var(--bg-subtle)] cursor-pointer"
+                  >
+                    <p className="font-medium text-[var(--fg)]">Serie temporal de visitas</p>
+                    <p className="text-[11px] text-[var(--fg-muted)]">
+                      Visitas por {granularity === 'day' ? 'día' : 'semana'} ({range})
+                    </p>
+                  </button>
+                </div>
+              )}
+            </div>
+
+            <Link to={`${ROUTES.BLOGS}?new=1`}>
+              <Button size="sm">
+                <Plus className="h-4 w-4" />
+                <span>Nuevo borrador</span>
+              </Button>
+            </Link>
+          </>
         }
       />
 
@@ -100,28 +245,24 @@ export function DashboardPage() {
           label={`Vistas (${range})`}
           value={periodViews}
           delta={trendDelta}
-          hint={`${totalViews} vistas totales acumuladas`}
-          icon={<Eye className="h-4 w-4 text-[var(--accent)]" />}
+          hint={`${totalViews} totales`}
         />
         <MetricCard
           label="Tasa de publicación"
           value={`${publishRate}%`}
-          hint={`${byStatus.PUBLICADO} de ${totalPosts} artículos · ${activeTagsCount} tags`}
-          icon={<CheckCircle2 className="h-4 w-4 text-[var(--success)]" />}
+          hint={`${byStatus.PUBLICADO} de ${totalPosts} · ${activeTagsCount} tags`}
           to={`${ROUTES.BLOGS}?status=PUBLICADO`}
         />
         <MetricCard
           label="Borradores pendientes"
           value={byStatus.BORRADOR}
-          hint="Listos para terminar y publicar"
-          icon={<FileEdit className="h-4 w-4 text-[var(--warning)]" />}
+          hint="Sin publicar"
           to={`${ROUTES.BLOGS}?status=BORRADOR`}
         />
         <MetricCard
           label="Promedio / artículo"
           value={avgViewsPerPublished}
-          hint="Vistas medias por post publicado"
-          icon={<BarChart3 className="h-4 w-4 text-[var(--accent)]" />}
+          hint="Por publicado"
         />
       </div>
 
@@ -136,7 +277,6 @@ export function DashboardPage() {
             posts={topPosts}
             onPostChange={(post) => updateQuery({ post })}
             onRangeChange={(r) => updateQuery({ range: r })}
-            onGranularityChange={(g) => updateQuery({ granularity: g })}
           />
         </div>
 

@@ -82,6 +82,19 @@ class Category(SQLModel, table=True):
     created_at: str = Field(default_factory=now_iso)
 
 
+class Site(SQLModel, table=True):
+    __tablename__ = "sites"
+
+    site_id: str = Field(default_factory=new_id, primary_key=True)
+    name: str = Field(max_length=100)
+    slug: str = Field(index=True, unique=True, max_length=100)
+    domain: Optional[str] = Field(default=None, max_length=255)
+    webhook_url: Optional[str] = Field(default=None, max_length=500)
+    is_active: bool = True
+    created_at: str = Field(default_factory=now_iso)
+    updated_at: str = Field(default_factory=now_iso)
+
+
 class Template(SQLModel, table=True):
     __tablename__ = "templates"
 
@@ -107,6 +120,7 @@ class Post(SQLModel, table=True):
     cover_image_url: Optional[str] = Field(default=None, max_length=500)
     seo: Optional[Dict[str, Any]] = Field(default=None, sa_column=Column(JSON))
     template_id: Optional[str] = Field(default=None, foreign_key="templates.template_id")
+    site_id: Optional[str] = Field(default=None, foreign_key="sites.site_id", index=True)
     category_id: Optional[str] = None
     frozen_category: Optional[dict] = Field(default=None, sa_column=Column(JSON))
     tags: List[str] = Field(default_factory=list, sa_column=Column(JSON))
@@ -148,6 +162,7 @@ class Project(SQLModel, table=True):
     status: str
     is_featured: bool = False
     sort_order: int = 0
+    site_id: Optional[str] = Field(default=None, foreign_key="sites.site_id", index=True)
     created_at: str = Field(default_factory=now_iso)
     updated_at: str = Field(default_factory=now_iso)
 
@@ -165,6 +180,7 @@ class PostViewDaily(SQLModel, table=True):
 
     post_id: str = Field(primary_key=True)
     date: str = Field(primary_key=True, max_length=10)
+    site_id: Optional[str] = Field(default=None, foreign_key="sites.site_id", index=True)
     count: int = 0
 
 

@@ -1,10 +1,10 @@
 from datetime import datetime, timezone
-from typing import List
+from typing import List, Optional
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Response, status
 from sqlmodel import Session, select
 
-from app.core.database import Project, get_session
+from app.core.database import Project, Site, get_session
 from app.core.deploy import trigger_rebuild
 from app.core.security import get_current_user
 from app.core.utils import slugify
@@ -20,8 +20,19 @@ def _slug_exists(session: Session, slug: str, exclude_id: str = None) -> bool:
     return session.exec(statement).first() is not None
 
 
+def _validate_site_ref(session: Session, site_id: Optional[str]) -> None:
+    if site_id is None:
+        return
+    if not session.get(Site, site_id):
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="Sitio especificado no existe.",
+        )
+
+
 @router.post("", response_model=ProjectResponse, status_code=status.HTTP_201_CREATED)
 def create_project(project_in: ProjectCreate, session: Session = Depends(get_session), current_user: dict = Depends(get_current_user)):
+    _validate_site_ref(session, project_in.site_id)
     generated_slug = slugify(project_in.title)
     if not generated_slug:
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="El título proporcionado no genera un slug válido.")
@@ -39,6 +50,7 @@ def create_project(project_in: ProjectCreate, session: Session = Depends(get_ses
         status=ProjectStatus.BORRADOR.value,
         is_featured=project_in.is_featured,
         sort_order=project_in.sort_order,
+        site_id=project_in.site_id,
     )
     session.add(project)
     session.commit()
@@ -47,8 +59,15 @@ def create_project(project_in: ProjectCreate, session: Session = Depends(get_ses
 
 
 @router.get("", response_model=List[ProjectResponse])
-def list_projects(session: Session = Depends(get_session), current_user: dict = Depends(get_current_user)):
-    return session.exec(select(Project)).all()
+def list_projects(
+    site_id: Optional[str] = None,
+    session: Session = Depends(get_session),
+    current_user: dict = Depends(get_current_user),
+):
+    stmt = select(Project)
+    if site_id:
+        stmt = stmt.where(Project.site_id == site_id)
+    return session.exec(stmt).all()
 
 
 @router.put("/{project_id}", response_model=ProjectResponse)
@@ -83,6 +102,9 @@ def update_project(project_id: str, project_in: ProjectUpdate, session: Session 
         project.is_featured = project_in.is_featured
     if "sort_order" in fields:
         project.sort_order = project_in.sort_order
+    if "site_id" in fields:
+        _validate_site_ref(session, project_in.site_id)
+        project.site_id = project_in.site_id
 
     project.updated_at = datetime.now(timezone.utc).isoformat()
     session.add(project)

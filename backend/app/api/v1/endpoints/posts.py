@@ -5,7 +5,7 @@ from typing import Optional
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, Response, status
 from sqlmodel import Session, select
 
-from app.core.database import Post, Template, get_session
+from app.core.database import Post, Site, Template, get_session
 from app.core.deploy import trigger_rebuild
 from app.core.sanitizer import extract_plain_text, sanitize_html
 from app.core.security import get_current_user
@@ -51,6 +51,16 @@ def _validate_template_ref(session: Session, template_id: Optional[str]) -> None
         )
 
 
+def _validate_site_ref(session: Session, site_id: Optional[str]) -> None:
+    if site_id is None:
+        return
+    if not session.get(Site, site_id):
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="Sitio especificado no existe.",
+        )
+
+
 def _apply_update(
     post: Post,
     post_in: PostUpdate,
@@ -68,6 +78,10 @@ def _apply_update(
     if "template_id" in fields_set:
         _validate_template_ref(session, post_in.template_id)
         post.template_id = post_in.template_id
+
+    if "site_id" in fields_set:
+        _validate_site_ref(session, post_in.site_id)
+        post.site_id = post_in.site_id
 
     if "slug" in fields_set and post_in.slug is not None:
         normalized_slug = slugify(post_in.slug)
@@ -133,6 +147,7 @@ def create_post(
     current_user: dict = Depends(get_current_user),
 ):
     _validate_template_ref(session, post_in.template_id)
+    _validate_site_ref(session, post_in.site_id)
 
     if post_in.slug is not None:
         resolved_slug = slugify(post_in.slug)
@@ -159,6 +174,7 @@ def create_post(
         cover_image_url=post_in.cover_image_url,
         seo=post_in.seo.model_dump() if post_in.seo is not None else None,
         template_id=post_in.template_id,
+        site_id=post_in.site_id,
         tags=clean_tags,
         status=PostStatus.BORRADOR.value,
     )
@@ -173,6 +189,7 @@ def list_posts(
     status_filter: Optional[str] = Query(None, alias="status"),
     tag: Optional[str] = None,
     q: Optional[str] = None,
+    site_id: Optional[str] = None,
     sort: str = "-updated_at",
     page: int = Query(1, ge=1),
     page_size: int = Query(20, ge=1, le=100),
@@ -180,6 +197,9 @@ def list_posts(
     current_user: dict = Depends(get_current_user),
 ):
     posts = session.exec(select(Post)).all()
+
+    if site_id:
+        posts = [p for p in posts if p.site_id == site_id]
 
     if status_filter:
         allowed_statuses = {s.strip().upper() for s in status_filter.split(",") if s.strip()}

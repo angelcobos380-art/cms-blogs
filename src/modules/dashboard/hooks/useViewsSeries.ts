@@ -17,16 +17,23 @@ export function useViewsSeries(
   range: ViewsRange,
   granularity: ViewsGranularity,
   postId?: string,
+  siteId?: string,
 ) {
   const bounds = useMemo(() => computeDateRange(range), [range]);
 
   return useQuery({
-    queryKey: metricsKeys.views({ ...bounds, granularity, postId: postId || undefined }),
+    queryKey: metricsKeys.views({
+      ...bounds,
+      granularity,
+      postId: postId || undefined,
+      siteId: siteId || undefined,
+    }),
     queryFn: () =>
       metricsApi.views({
         ...bounds,
         granularity,
         post_id: postId || undefined,
+        site_id: siteId || undefined,
       }),
   });
 }
