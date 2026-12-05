@@ -38,18 +38,18 @@ export function RankingTableCard({
           <p className="text-xs text-[var(--fg-muted)] tabular-nums">{filtered.length} entradas</p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
           <Input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Buscar artículo o slug…"
-            className="h-8 w-48 text-xs"
+            className="h-8 w-full sm:w-48 text-xs"
           />
           <select
             aria-label="Cantidad en ranking"
             value={limit}
             onChange={(e) => setLimit(Number(e.target.value))}
-            className="h-8 rounded-lg border bg-[var(--bg)] px-2 text-xs text-[var(--fg)]"
+            className="h-8 w-full sm:w-auto rounded-lg border bg-[var(--bg)] px-2 text-xs text-[var(--fg)]"
           >
             <option value={5}>Top 5</option>
             <option value={10}>Top 10</option>

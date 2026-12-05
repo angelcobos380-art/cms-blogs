@@ -34,12 +34,12 @@ export function Dialog({ open, onClose, title, description, children, className 
     >
       <div
         className={cn(
-          'w-full max-w-md rounded-2xl border bg-[var(--card)] p-5 shadow-xl space-y-4',
+          'w-full max-w-md max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-2xl border bg-[var(--card)] p-5 shadow-xl space-y-4',
           className,
         )}
       >
         <div className="flex items-start justify-between gap-3">
-          <div>
+          <div className="min-w-0">
             <h2 className="text-base font-semibold tracking-tight">{title}</h2>
             {description && <p className="text-xs text-[var(--fg-muted)] mt-1">{description}</p>}
           </div>
@@ -47,7 +47,7 @@ export function Dialog({ open, onClose, title, description, children, className 
             type="button"
             onClick={onClose}
             aria-label="Cerrar"
-            className="rounded-lg p-1 text-[var(--fg-muted)] hover:bg-[var(--bg-subtle)] hover:text-[var(--fg)] cursor-pointer"
+            className="shrink-0 rounded-lg p-1 text-[var(--fg-muted)] hover:bg-[var(--bg-subtle)] hover:text-[var(--fg)] cursor-pointer"
           >
             <X className="h-4 w-4" />
           </button>

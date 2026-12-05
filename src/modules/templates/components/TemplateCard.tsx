@@ -112,7 +112,7 @@ export function TemplateCard({
       </div>
 
       {/* Footer Actions */}
-      <div className="flex items-center gap-2 pt-2 border-t">
+      <div className="flex flex-wrap items-center gap-2 pt-2 border-t">
         <Link to={ROUTES.templateEditor(template.template_id)} className="flex-1">
           <Button className="w-full" size="sm">
             <span>Editar</span>

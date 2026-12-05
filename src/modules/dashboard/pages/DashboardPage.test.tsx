@@ -57,4 +57,26 @@ describe('DashboardPage (integración MSW)', () => {
       URL.revokeObjectURL = originalRevoke;
     }
   });
+
+  it('cierra el menú de Exportar CSV al presionar Escape o hacer clic fuera', async () => {
+    renderDashboard();
+
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: /Exportar CSV/i })).not.toBeDisabled();
+    });
+
+    const exportBtn = screen.getByRole('button', { name: /Exportar CSV/i });
+
+    fireEvent.click(exportBtn);
+    expect(screen.getByRole('menu')).toBeInTheDocument();
+
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+
+    fireEvent.click(exportBtn);
+    expect(screen.getByRole('menu')).toBeInTheDocument();
+
+    fireEvent.mouseDown(document.body);
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+  });
 });

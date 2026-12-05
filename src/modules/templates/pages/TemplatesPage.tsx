@@ -52,7 +52,7 @@ export function TemplatesPage() {
       </section>
 
       <div className="rounded-xl border bg-[var(--card)] p-3 flex flex-wrap items-center gap-3">
-        <div className="relative flex-1 min-w-[220px]">
+        <div className="relative w-full sm:flex-1 sm:min-w-[220px]">
           <Search className="h-4 w-4 text-[var(--fg-muted)] absolute left-3 top-1/2 -translate-y-1/2" />
           <Input
             value={search}
@@ -66,7 +66,7 @@ export function TemplatesPage() {
           aria-label="Filtrar estado de plantilla"
           value={status}
           onChange={(e) => setStatus(e.target.value as TemplateStatus | 'ALL')}
-          className="h-9 rounded-lg border bg-[var(--bg)] px-3 text-sm text-[var(--fg)]"
+          className="h-9 w-full sm:w-auto rounded-lg border bg-[var(--bg)] px-3 text-sm text-[var(--fg)]"
         >
           <option value="ACTIVA">Activas</option>
           <option value="ARCHIVADA">Archivadas</option>
