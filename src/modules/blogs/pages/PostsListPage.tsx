@@ -94,11 +94,11 @@ export function PostsListPage() {
       {!isLoading && !isError && data && data.items.length > 0 && (
         <>
           <PostsTable items={data.items} />
-          <div className="flex items-center justify-between text-xs text-[var(--fg-muted)]">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--fg-muted)]">
             <span>
               Mostrando {data.items.length} de {data.total} publicaciones
             </span>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <Button
                 variant="outline"
                 size="sm"

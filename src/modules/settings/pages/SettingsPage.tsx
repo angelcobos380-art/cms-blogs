@@ -88,12 +88,12 @@ export function SettingsPage() {
             <h2 className="text-sm font-semibold">Preferencias</h2>
 
             <div className="space-y-3 divide-y">
-              <div className="flex items-center justify-between gap-4 pt-1">
+              <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
                 <div>
                   <p className="text-sm font-medium">Tema</p>
                   <p className="text-xs text-[var(--fg-muted)]">Apariencia del panel</p>
                 </div>
-                <div className="inline-flex rounded-lg border bg-[var(--bg)] p-0.5 gap-0.5">
+                <div className="inline-flex rounded-lg border bg-[var(--bg)] p-0.5 gap-0.5 shrink-0">
                   <button
                     type="button"
                     onClick={() => setTheme('light')}
@@ -148,7 +148,7 @@ export function SettingsPage() {
                 </button>
               </div>
 
-              <div className="flex items-center justify-between gap-4 pt-3">
+              <div className="flex flex-wrap items-center justify-between gap-3 pt-3">
                 <div>
                   <label htmlFor="settings-autosave" className="text-sm font-medium block">
                     Autoguardado
@@ -159,7 +159,7 @@ export function SettingsPage() {
                   id="settings-autosave"
                   value={autosaveDelayMs}
                   onChange={(e) => setAutosaveDelayMs(Number(e.target.value))}
-                  className="h-8 rounded-lg border bg-[var(--bg)] px-2.5 text-xs text-[var(--fg)] tabular-nums"
+                  className="h-8 w-full sm:w-auto rounded-lg border bg-[var(--bg)] px-2.5 text-xs text-[var(--fg)] tabular-nums"
                 >
                   {AUTOSAVE_OPTIONS.map((opt) => (
                     <option key={opt.value} value={opt.value}>
@@ -224,7 +224,7 @@ export function SettingsPage() {
         {/* Columna derecha: Sitios conectados y Cuenta */}
         <div className="space-y-5">
           <section className="rounded-2xl border bg-[var(--card)] p-5 space-y-4">
-            <div className="flex items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h2 className="text-sm font-semibold">Sitios conectados</h2>
                 <p className="text-xs text-[var(--fg-muted)] tabular-nums">
@@ -258,7 +258,7 @@ export function SettingsPage() {
             {!isLoading && !isError && sites.length > 0 && (
               <div className="divide-y">
                 {sites.map((site) => (
-                  <div key={site.site_id} className="py-2.5 flex items-center justify-between gap-3">
+                  <div key={site.site_id} className="py-2.5 flex flex-wrap items-center justify-between gap-3">
                     <div className="min-w-0 space-y-0.5">
                       <div className="flex items-center gap-2">
                         <p className="text-sm font-medium truncate">{site.name}</p>
@@ -314,7 +314,7 @@ export function SettingsPage() {
             <h2 className="text-sm font-semibold">Cuenta y sesión</h2>
 
             <div className="rounded-xl border bg-[var(--bg)] p-4 flex flex-wrap items-center justify-between gap-4">
-              <div className="space-y-1 min-w-0">
+              <div className="space-y-1 min-w-0 flex-1">
                 <div className="flex items-center gap-2">
                   <p className="text-sm font-medium truncate">{user?.email ?? 'Admin'}</p>
                   <StatusBadge label={user?.role ?? 'ADMIN'} tone="neutral" />

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ChevronDown, Download, Plus } from 'lucide-react';
 import { ROUTES } from '@app/router/routes';
@@ -46,6 +46,25 @@ export function DashboardPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const [exportMenuOpen, setExportMenuOpen] = useState(false);
   const [exporting, setExporting] = useState(false);
+  const exportMenuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!exportMenuOpen) return;
+    const onPointerDown = (e: MouseEvent) => {
+      if (exportMenuRef.current && !exportMenuRef.current.contains(e.target as Node)) {
+        setExportMenuOpen(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setExportMenuOpen(false);
+    };
+    document.addEventListener('mousedown', onPointerDown);
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown);
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [exportMenuOpen]);
 
   const rangeParam = searchParams.get('range');
   const selectedPostId = searchParams.get('post') ?? '';
@@ -167,7 +186,7 @@ export function DashboardPage() {
                 aria-label="Filtrar por sitio"
                 value={selectedSiteId}
                 onChange={(e) => updateQuery({ site: e.target.value })}
-                className="h-9 rounded-lg border bg-[var(--card)] px-2.5 text-xs text-[var(--fg)]"
+                className="h-9 w-full sm:w-auto max-w-full rounded-lg border bg-[var(--card)] px-2.5 text-xs text-[var(--fg)]"
               >
                 <option value="">Todos los sitios</option>
                 {sites.map((s) => (
@@ -178,7 +197,7 @@ export function DashboardPage() {
               </select>
             )}
 
-            <div className="relative">
+            <div className="relative" ref={exportMenuRef}>
               <Button
                 variant="outline"
                 size="sm"
@@ -195,7 +214,7 @@ export function DashboardPage() {
               {exportMenuOpen && (
                 <div
                   role="menu"
-                  className="absolute right-0 mt-1.5 w-56 rounded-xl border bg-[var(--card)] p-1 shadow-lg z-20"
+                  className="absolute left-0 sm:left-auto sm:right-0 mt-1.5 w-56 max-w-[calc(100vw-2rem)] rounded-xl border bg-[var(--card)] p-1 shadow-lg z-20"
                 >
                   <button
                     type="button"
