@@ -38,12 +38,12 @@ export function ViewsOverTimeChart({
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 text-xs">
+        <div className="flex flex-wrap items-center gap-2 text-xs w-full sm:w-auto">
           <select
             aria-label="Filtrar visitas por artículo"
             value={selectedPostId}
             onChange={(e) => onPostChange(e.target.value)}
-            className="h-8 max-w-[190px] rounded-lg border bg-[var(--bg)] px-2 text-xs text-[var(--fg)]"
+            className="h-8 w-full sm:w-auto sm:max-w-[190px] rounded-lg border bg-[var(--bg)] px-2 text-xs text-[var(--fg)]"
           >
             <option value="">Todos los artículos</option>
             {posts.map((p) => (

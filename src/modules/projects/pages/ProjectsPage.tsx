@@ -155,7 +155,11 @@ export function ProjectsPage() {
       />
 
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="inline-flex rounded-xl border bg-[var(--card)] p-1" role="group" aria-label="Filtrar por estado">
+        <div
+          className="inline-flex flex-wrap max-w-full rounded-xl border bg-[var(--card)] p-1"
+          role="group"
+          aria-label="Filtrar por estado"
+        >
           {STATUS_TABS.map((tab) => {
             const active = statusFilter === tab.value;
             return (

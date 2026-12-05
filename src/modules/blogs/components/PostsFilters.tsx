@@ -21,7 +21,7 @@ export function PostsFilters({
 }: PostsFiltersProps) {
   return (
     <div className="rounded-xl border bg-[var(--card)] p-3 flex flex-wrap items-center gap-3">
-      <div className="relative flex-1 min-w-[220px]">
+      <div className="relative w-full sm:flex-1 sm:min-w-[220px]">
         <Search className="h-4 w-4 text-[var(--fg-muted)] absolute left-3 top-1/2 -translate-y-1/2" />
         <Input
           value={searchText}
@@ -35,7 +35,7 @@ export function PostsFilters({
         aria-label="Filtrar por estado"
         value={filters.status ?? 'ALL'}
         onChange={(e) => onStatusChange(e.target.value as PostStatus | 'ALL')}
-        className="h-9 rounded-lg border bg-[var(--bg)] px-3 text-sm text-[var(--fg)]"
+        className="h-9 w-full sm:w-auto rounded-lg border bg-[var(--bg)] px-3 text-sm text-[var(--fg)]"
       >
         <option value="ALL">Todos los estados</option>
         <option value="BORRADOR">Borradores</option>
@@ -48,14 +48,14 @@ export function PostsFilters({
         value={filters.tag ?? ''}
         onChange={(e) => onTagChange(e.target.value)}
         placeholder="Tag (ej. fastapi)…"
-        className="w-40"
+        className="w-full sm:w-40"
       />
 
       <select
         aria-label="Ordenar por"
         value={filters.sort ?? '-updated_at'}
         onChange={(e) => onSortChange(e.target.value)}
-        className="h-9 rounded-lg border bg-[var(--bg)] px-3 text-sm text-[var(--fg)]"
+        className="h-9 w-full sm:w-auto rounded-lg border bg-[var(--bg)] px-3 text-sm text-[var(--fg)]"
       >
         <option value="-updated_at">Más recientes</option>
         <option value="-published_at">Últimos publicados</option>
