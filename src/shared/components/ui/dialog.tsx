@@ -31,6 +31,7 @@ export function Dialog({ open, onClose, title, description, children, className 
       }}
       role="dialog"
       aria-modal="true"
+      aria-label={title}
     >
       <div
         className={cn(
@@ -40,8 +41,10 @@ export function Dialog({ open, onClose, title, description, children, className 
       >
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <h2 className="text-base font-semibold tracking-tight">{title}</h2>
-            {description && <p className="text-xs text-[var(--fg-muted)] mt-1">{description}</p>}
+            <h2 className="text-base font-semibold tracking-tight break-words">{title}</h2>
+            {description && (
+              <p className="text-xs text-[var(--fg-muted)] mt-1 break-words">{description}</p>
+            )}
           </div>
           <button
             type="button"

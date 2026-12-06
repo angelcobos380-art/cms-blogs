@@ -51,7 +51,12 @@ export function Toaster() {
   if (items.length === 0) return null;
 
   return (
-    <div className="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm">
+    <div
+      className="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-[min(24rem,calc(100vw-2.5rem))]"
+      role="region"
+      aria-label="Notificaciones"
+      aria-live="polite"
+    >
       {items.map((item) => (
         <div
           key={item.id}
@@ -60,12 +65,12 @@ export function Toaster() {
             toneBorder[item.tone],
           )}
         >
-          <span>{item.message}</span>
+          <span className="min-w-0 break-words">{item.message}</span>
           <button
             type="button"
             onClick={() => dismiss(item.id)}
             aria-label="Cerrar notificación"
-            className="text-[var(--fg-muted)] hover:text-[var(--fg)] cursor-pointer"
+            className="shrink-0 text-[var(--fg-muted)] hover:text-[var(--fg)] cursor-pointer"
           >
             <X className="h-3.5 w-3.5" />
           </button>

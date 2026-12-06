@@ -261,24 +261,28 @@ export function DashboardPage() {
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <MetricCard
           featured
+          loading={views.isLoading && !views.data}
           label={`Vistas (${range})`}
           value={periodViews}
           delta={trendDelta}
           hint={`${totalViews} totales`}
         />
         <MetricCard
+          loading={summary.isLoading && !summary.data}
           label="Tasa de publicación"
           value={`${publishRate}%`}
           hint={`${byStatus.PUBLICADO} de ${totalPosts} · ${activeTagsCount} tags`}
           to={`${ROUTES.BLOGS}?status=PUBLICADO`}
         />
         <MetricCard
+          loading={summary.isLoading && !summary.data}
           label="Borradores pendientes"
           value={byStatus.BORRADOR}
           hint="Sin publicar"
           to={`${ROUTES.BLOGS}?status=BORRADOR`}
         />
         <MetricCard
+          loading={summary.isLoading && !summary.data}
           label="Promedio / artículo"
           value={avgViewsPerPublished}
           hint="Por publicado"
@@ -309,15 +313,15 @@ export function DashboardPage() {
         <RecentPostsTable />
       </div>
 
-      <StaleDraftsCard />
-
-      {/* Ranking Top al final a ancho completo */}
+      {/* Ranking Top + Borradores inactivos al final para no desplazar tablas al cargar */}
       <RankingTableCard
         posts={topPosts}
         totalViews={totalViews}
         selectedPostId={selectedPostId}
         onSelectPost={(post) => updateQuery({ post })}
       />
+
+      <StaleDraftsCard />
     </div>
   );
 }

@@ -54,6 +54,8 @@ export function ProjectsPage() {
   const [formOpen, setFormOpen] = useState(false);
   const [editingProject, setEditingProject] = useState<Project | null>(null);
   const [deletingProject, setDeletingProject] = useState<Project | null>(null);
+  const [unpublishingProject, setUnpublishingProject] = useState<Project | null>(null);
+  const [transitioningId, setTransitioningId] = useState<string | null>(null);
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
@@ -108,16 +110,32 @@ export function ProjectsPage() {
   };
 
   const handleTogglePublish = async (project: Project) => {
+    if (project.status === 'PUBLICADO') {
+      setUnpublishingProject(project);
+      return;
+    }
+    setTransitioningId(project.project_id);
     try {
-      if (project.status === 'PUBLICADO') {
-        await unpublishProject.mutateAsync(project.project_id);
-        toast.success('Proyecto pasado a borrador');
-      } else {
-        await publishProject.mutateAsync(project.project_id);
-        toast.success('Proyecto publicado');
-      }
+      await publishProject.mutateAsync(project.project_id);
+      toast.success('Proyecto publicado');
     } catch (err) {
       toast.error(normalizeApiError(err).message);
+    } finally {
+      setTransitioningId(null);
+    }
+  };
+
+  const handleConfirmUnpublish = async () => {
+    if (!unpublishingProject) return;
+    setTransitioningId(unpublishingProject.project_id);
+    try {
+      await unpublishProject.mutateAsync(unpublishingProject.project_id);
+      toast.success('Proyecto pasado a borrador');
+      setUnpublishingProject(null);
+    } catch (err) {
+      toast.error(normalizeApiError(err).message);
+    } finally {
+      setTransitioningId(null);
     }
   };
 
@@ -195,8 +213,19 @@ export function ProjectsPage() {
       </div>
 
       {isLoading && (
-        <div className="rounded-xl border bg-[var(--card)] p-8 text-center text-sm text-[var(--fg-muted)]">
-          Cargando proyectos…
+        <div className="space-y-3 animate-pulse" aria-busy="true" aria-label="Cargando proyectos">
+          {Array.from({ length: 3 }).map((_, idx) => (
+            <div
+              key={idx}
+              className="h-24 rounded-xl border bg-[var(--card)] p-4 flex items-center justify-between gap-4"
+            >
+              <div className="space-y-2 flex-1">
+                <div className="h-4 w-48 max-w-full rounded bg-[var(--bg-subtle)]" />
+                <div className="h-3 w-80 max-w-full rounded bg-[var(--bg-subtle)]" />
+              </div>
+              <div className="h-8 w-24 rounded-lg bg-[var(--bg-subtle)]" />
+            </div>
+          ))}
         </div>
       )}
 
@@ -233,7 +262,7 @@ export function ProjectsPage() {
                   key={project.project_id}
                   project={project}
                   dragDisabled={isFiltered}
-                  isTransitioning={publishProject.isPending || unpublishProject.isPending}
+                  isTransitioning={transitioningId === project.project_id}
                   onEdit={openEdit}
                   onTogglePublish={handleTogglePublish}
                   onDelete={setDeletingProject}
@@ -249,6 +278,20 @@ export function ProjectsPage() {
         project={editingProject}
         nextSortOrder={projects.length}
         onClose={() => setFormOpen(false)}
+      />
+
+      <ConfirmDialog
+        open={unpublishingProject !== null}
+        onClose={() => setUnpublishingProject(null)}
+        onConfirm={handleConfirmUnpublish}
+        title="Despublicar proyecto"
+        description={
+          unpublishingProject
+            ? `"${unpublishingProject.title}" dejará de mostrarse en el portafolio público y pasará a borrador.`
+            : ''
+        }
+        confirmLabel="Despublicar"
+        isLoading={unpublishProject.isPending}
       />
 
       <ConfirmDialog
