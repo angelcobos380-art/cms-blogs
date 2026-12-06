@@ -98,7 +98,6 @@ export function TemplateEditorPage() {
     <div className="max-w-7xl mx-auto space-y-5">
       <PageHeader
         title={isNew ? 'Nueva plantilla' : `Editar: ${existing?.name ?? ''}`}
-        description="Edita por capas o haz clic directo sobre cualquier bloque de la vista previa."
         actions={
           <Link to={ROUTES.TEMPLATES}>
             <Button variant="outline" size="sm">

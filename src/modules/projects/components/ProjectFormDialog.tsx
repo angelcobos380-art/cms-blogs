@@ -103,12 +103,20 @@ export function ProjectFormDialog({
     e.preventDefault();
     setError(null);
 
+    const pendingTag = tagInput.trim();
+    const mergedStack =
+      pendingTag && !stack.includes(pendingTag) ? [...stack, pendingTag] : stack;
+    if (pendingTag) {
+      setStack(mergedStack);
+      setTagInput('');
+    }
+
     const parsed = projectSchema.safeParse({
       title,
       description,
       demo_url: demoUrl,
       cover_image_url: coverImageUrl,
-      stack,
+      stack: mergedStack,
       is_featured: isFeatured,
       sort_order: project ? project.sort_order : nextSortOrder,
       site_id: siteId || null,

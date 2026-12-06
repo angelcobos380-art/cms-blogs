@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { format, subDays } from 'date-fns';
 import { metricsApi, metricsKeys } from '../api/metricsApi';
 import type { ViewsGranularity, ViewsRange } from '../types/metrics.types';
@@ -35,5 +35,6 @@ export function useViewsSeries(
         post_id: postId || undefined,
         site_id: siteId || undefined,
       }),
+    placeholderData: keepPreviousData,
   });
 }

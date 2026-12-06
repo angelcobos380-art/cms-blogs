@@ -106,8 +106,8 @@ export function TemplateCard({
           </div>
         </div>
 
-        <p className="text-xs text-[var(--fg-muted)] line-clamp-2 min-h-[2rem]">
-          {template.description || 'Plantilla personalizada con design tokens JSON.'}
+        <p className="text-xs text-[var(--fg-muted)] line-clamp-2 min-h-[2rem] break-words">
+          {template.description || 'Sin descripción.'}
         </p>
       </div>
 

@@ -102,17 +102,27 @@ export function ProjectCard({
             </span>
           </div>
 
-          <p className="text-xs text-[var(--fg-muted)] line-clamp-2">{project.description}</p>
+          <p className="text-xs text-[var(--fg-muted)] line-clamp-2 break-words">
+            {project.description}
+          </p>
 
           <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
-            {project.stack.map((tech) => (
+            {project.stack.slice(0, 6).map((tech) => (
               <span
                 key={tech}
-                className="inline-flex items-center rounded-md border bg-[var(--bg-subtle)] px-2 py-0.5 text-[11px] font-medium text-[var(--fg-muted)]"
+                className="inline-flex items-center rounded-md border bg-[var(--bg-subtle)] px-2 py-0.5 text-[11px] font-medium text-[var(--fg-muted)] max-w-[140px] truncate"
               >
                 {tech}
               </span>
             ))}
+            {project.stack.length > 6 && (
+              <span
+                title={project.stack.slice(6).join(', ')}
+                className="text-[11px] text-[var(--fg-muted)] tabular-nums px-1"
+              >
+                +{project.stack.length - 6}
+              </span>
+            )}
             {project.demo_url && (
               <a
                 href={project.demo_url}

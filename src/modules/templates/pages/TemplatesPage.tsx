@@ -6,14 +6,22 @@ import { normalizeApiError } from '@core/api/errors';
 import { ConfirmDialog } from '@shared/components/ConfirmDialog';
 import { EmptyState } from '@shared/components/EmptyState';
 import { ErrorState } from '@shared/components/ErrorState';
+import { PageHeader } from '@shared/components/PageHeader';
 import { toast } from '@shared/components/Toaster';
 import { Button } from '@shared/components/ui/button';
 import { Input } from '@shared/components/ui/input';
 import { useDebounce } from '@shared/hooks/useDebounce';
+import { cn } from '@shared/lib/cn';
 import { TemplateGallery } from '../components/TemplateGallery';
 import { useTemplateMutations } from '../hooks/useTemplateMutations';
 import { useTemplates } from '../hooks/useTemplates';
 import type { Template, TemplateStatus } from '../types/template.types';
+
+const STATUS_TABS: Array<{ value: TemplateStatus | 'ALL'; label: string }> = [
+  { value: 'ACTIVA', label: 'Activas' },
+  { value: 'ARCHIVADA', label: 'Archivadas' },
+  { value: 'ALL', label: 'Todas' },
+];
 
 export function TemplatesPage() {
   const [status, setStatus] = useState<TemplateStatus | 'ALL'>('ACTIVA');
@@ -34,49 +42,71 @@ export function TemplatesPage() {
   };
 
   return (
-    <div className="max-w-6xl mx-auto space-y-5">
-      <section className="rounded-2xl border bg-[var(--card)] p-5 md:p-6 flex flex-wrap items-center justify-between gap-4">
-        <div className="max-w-2xl space-y-1.5">
-          <h1 className="text-xl font-bold tracking-tight">Administración de Plantillas</h1>
-          <p className="text-xs md:text-sm text-[var(--fg-muted)]">
-            Paletas, tipografías y estilos de bloques para el editor y tu sitio público.
-          </p>
+    <div className="max-w-6xl mx-auto space-y-4">
+      <PageHeader
+        title="Plantillas"
+        actions={
+          <Link to={ROUTES.TEMPLATE_NEW}>
+            <Button size="sm">
+              <Plus className="h-4 w-4" />
+              <span>Nueva plantilla</span>
+            </Button>
+          </Link>
+        }
+      />
+
+      <div className="flex flex-wrap items-center justify-between gap-2.5">
+        <div
+          className="inline-flex flex-wrap max-w-full rounded-xl border bg-[var(--card)] p-1"
+          role="group"
+          aria-label="Filtrar estado de plantilla"
+        >
+          {STATUS_TABS.map((tab) => {
+            const active = status === tab.value;
+            return (
+              <button
+                key={tab.value}
+                type="button"
+                aria-pressed={active}
+                onClick={() => setStatus(tab.value)}
+                className={cn(
+                  'inline-flex items-center rounded-lg px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer',
+                  active
+                    ? 'bg-[var(--accent-soft)] text-[var(--accent)] font-semibold'
+                    : 'text-[var(--fg-muted)] hover:text-[var(--fg)]',
+                )}
+              >
+                {tab.label}
+              </button>
+            );
+          })}
         </div>
 
-        <Link to={ROUTES.TEMPLATE_NEW}>
-          <Button size="sm">
-            <Plus className="h-4 w-4" />
-            <span>Nueva plantilla</span>
-          </Button>
-        </Link>
-      </section>
-
-      <div className="rounded-xl border bg-[var(--card)] p-3 flex flex-wrap items-center gap-3">
-        <div className="relative w-full sm:flex-1 sm:min-w-[220px]">
-          <Search className="h-4 w-4 text-[var(--fg-muted)] absolute left-3 top-1/2 -translate-y-1/2" />
+        <div className="relative w-full sm:w-64">
+          <Search className="h-4 w-4 text-[var(--fg-muted)] pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2" />
           <Input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Buscar plantilla…"
-            className="pl-9"
+            aria-label="Buscar plantilla"
+            className="pl-8 h-8 text-xs bg-[var(--card)]"
           />
         </div>
-
-        <select
-          aria-label="Filtrar estado de plantilla"
-          value={status}
-          onChange={(e) => setStatus(e.target.value as TemplateStatus | 'ALL')}
-          className="h-9 w-full sm:w-auto rounded-lg border bg-[var(--bg)] px-3 text-sm text-[var(--fg)]"
-        >
-          <option value="ACTIVA">Activas</option>
-          <option value="ARCHIVADA">Archivadas</option>
-          <option value="ALL">Todas</option>
-        </select>
       </div>
 
-      {isLoading && (
-        <div className="rounded-xl border bg-[var(--card)] p-8 text-center text-sm text-[var(--fg-muted)]">
-          Cargando plantillas…
+      {isLoading && !data && (
+        <div
+          className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 animate-pulse"
+          aria-busy="true"
+          aria-label="Cargando plantillas"
+        >
+          {Array.from({ length: 3 }).map((_, idx) => (
+            <div key={idx} className="h-56 rounded-2xl border bg-[var(--card)] p-4 space-y-3">
+              <div className="h-24 rounded-xl bg-[var(--bg-subtle)]" />
+              <div className="h-4 w-1/2 rounded bg-[var(--bg-subtle)]" />
+              <div className="h-3 w-3/4 rounded bg-[var(--bg-subtle)]" />
+            </div>
+          ))}
         </div>
       )}
 

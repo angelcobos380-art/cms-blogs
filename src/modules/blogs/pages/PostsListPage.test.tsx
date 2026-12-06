@@ -26,9 +26,7 @@ describe('PostsListPage (integración MSW)', () => {
       expect(screen.getByText('Migraciones con Alembic')).toBeInTheDocument();
     });
 
-    fireEvent.change(screen.getByLabelText(/filtrar por estado/i), {
-      target: { value: 'BORRADOR' },
-    });
+    fireEvent.click(screen.getByRole('button', { name: /^Borradores$/i }));
 
     await waitFor(() => {
       expect(screen.getByText('Migraciones con Alembic')).toBeInTheDocument();
