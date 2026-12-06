@@ -1,4 +1,5 @@
 import { useEffect, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { cn } from '@shared/lib/cn';
 
@@ -23,9 +24,9 @@ export function Dialog({ open, onClose, title, description, children, className 
 
   if (!open) return null;
 
-  return (
+  const content = (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-[1px]"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-[1px] whitespace-normal text-left"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -43,7 +44,9 @@ export function Dialog({ open, onClose, title, description, children, className 
           <div className="min-w-0">
             <h2 className="text-base font-semibold tracking-tight break-words">{title}</h2>
             {description && (
-              <p className="text-xs text-[var(--fg-muted)] mt-1 break-words">{description}</p>
+              <p className="text-xs text-[var(--fg-muted)] mt-1 leading-relaxed break-words">
+                {description}
+              </p>
             )}
           </div>
           <button
@@ -59,4 +62,6 @@ export function Dialog({ open, onClose, title, description, children, className 
       </div>
     </div>
   );
+
+  return typeof document !== 'undefined' ? createPortal(content, document.body) : content;
 }

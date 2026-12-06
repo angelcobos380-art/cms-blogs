@@ -1,17 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
-import {
-  Archive,
-  Copy,
-  Edit3,
-  Eye,
-  MoreHorizontal,
-  RotateCcw,
-  Send,
-  Trash2,
-  Undo2,
-} from 'lucide-react';
+import { Archive, Copy, Edit3, Eye, RotateCcw, Send, Trash2, Undo2 } from 'lucide-react';
 import { ROUTES } from '@app/router/routes';
 import { normalizeApiError } from '@core/api/errors';
 import { ConfirmDialog } from '@shared/components/ConfirmDialog';
@@ -26,8 +16,6 @@ export function PostActionsMenu({ post }: { post: PostListItem }) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { unpublish, archive, restore, remove } = usePostTransitions();
-
-  const [menuOpen, setMenuOpen] = useState(false);
   const [duplicating, setDuplicating] = useState(false);
   const [loadingPublish, setLoadingPublish] = useState(false);
   const [publishOpen, setPublishOpen] = useState(false);
@@ -38,29 +26,9 @@ export function PostActionsMenu({ post }: { post: PostListItem }) {
   const [confirmAction, setConfirmAction] = useState<'delete' | 'unpublish' | 'archive' | null>(
     null,
   );
-  const menuRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (!menuOpen) return;
-    const onPointerDown = (e: MouseEvent) => {
-      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
-        setMenuOpen(false);
-      }
-    };
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setMenuOpen(false);
-    };
-    document.addEventListener('mousedown', onPointerDown);
-    window.addEventListener('keydown', onKeyDown);
-    return () => {
-      document.removeEventListener('mousedown', onPointerDown);
-      window.removeEventListener('keydown', onKeyDown);
-    };
-  }, [menuOpen]);
 
   const openPublishChecklist = async () => {
     if (loadingPublish) return;
-    setMenuOpen(false);
     setLoadingPublish(true);
     try {
       const full = await postsApi.getById(post.post_id);
@@ -83,7 +51,6 @@ export function PostActionsMenu({ post }: { post: PostListItem }) {
   };
 
   const handleDuplicate = async () => {
-    setMenuOpen(false);
     setDuplicating(true);
     try {
       const full = await postsApi.getById(post.post_id);
@@ -114,9 +81,9 @@ export function PostActionsMenu({ post }: { post: PostListItem }) {
 
   return (
     <>
-      <div className="flex items-center justify-end gap-1" ref={menuRef}>
+      <div className="flex items-center justify-end gap-1.5">
         <Link to={ROUTES.blogEditor(post.post_id)}>
-          <Button variant="outline" size="sm" className="h-7 px-2.5 text-xs">
+          <Button variant="outline" size="sm">
             {post.status === 'ARCHIVADO' ? (
               <Eye className="h-3.5 w-3.5" />
             ) : (
@@ -126,23 +93,63 @@ export function PostActionsMenu({ post }: { post: PostListItem }) {
           </Button>
         </Link>
 
+        <Button
+          variant="ghost"
+          size="sm"
+          title="Duplicar"
+          aria-label="Duplicar publicación"
+          disabled={duplicating}
+          onClick={handleDuplicate}
+        >
+          <Copy className="h-3.5 w-3.5" />
+        </Button>
+
         {post.status === 'BORRADOR' && (
-          <Button
-            size="sm"
-            className="h-7 px-2.5 text-xs"
-            disabled={loadingPublish}
-            onClick={openPublishChecklist}
-          >
-            <Send className="h-3.5 w-3.5" />
-            <span>{loadingPublish ? 'Cargando…' : 'Publicar'}</span>
-          </Button>
+          <>
+            <Button size="sm" disabled={loadingPublish} onClick={openPublishChecklist}>
+              <Send className="h-3.5 w-3.5" />
+              <span>{loadingPublish ? 'Cargando…' : 'Publicar'}</span>
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              title="Eliminar borrador"
+              aria-label="Eliminar borrador"
+              onClick={() => setConfirmAction('delete')}
+            >
+              <Trash2 className="h-3.5 w-3.5 text-[var(--danger)]" />
+            </Button>
+          </>
+        )}
+
+        {post.status === 'PUBLICADO' && (
+          <>
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={unpublish.isPending}
+              onClick={() => setConfirmAction('unpublish')}
+            >
+              <Undo2 className="h-3.5 w-3.5" />
+              <span>Despublicar</span>
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              title="Archivar"
+              aria-label="Archivar"
+              disabled={archive.isPending}
+              onClick={() => setConfirmAction('archive')}
+            >
+              <Archive className="h-3.5 w-3.5" />
+            </Button>
+          </>
         )}
 
         {post.status === 'ARCHIVADO' && (
           <Button
             variant="outline"
             size="sm"
-            className="h-7 px-2.5 text-xs"
             disabled={restore.isPending}
             onClick={() =>
               handleAction(() => restore.mutateAsync(post.post_id), 'Restaurado a borrador')
@@ -152,82 +159,6 @@ export function PostActionsMenu({ post }: { post: PostListItem }) {
             <span>Restaurar</span>
           </Button>
         )}
-
-        <div className="relative">
-          <Button
-            variant="ghost"
-            size="icon"
-            className="h-7 w-7"
-            aria-label={`Más acciones para ${post.title}`}
-            aria-expanded={menuOpen}
-            aria-haspopup="menu"
-            onClick={() => setMenuOpen((prev) => !prev)}
-          >
-            <MoreHorizontal className="h-4 w-4" />
-          </Button>
-
-          {menuOpen && (
-            <div
-              role="menu"
-              className="absolute right-0 mt-1 w-44 rounded-xl border bg-[var(--card)] p-1 shadow-lg z-30 text-xs"
-            >
-              <button
-                type="button"
-                role="menuitem"
-                disabled={duplicating}
-                onClick={handleDuplicate}
-                className="w-full flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-left hover:bg-[var(--bg-subtle)] disabled:opacity-50 cursor-pointer"
-              >
-                <Copy className="h-3.5 w-3.5 text-[var(--fg-muted)]" />
-                <span>{duplicating ? 'Duplicando…' : 'Duplicar'}</span>
-              </button>
-
-              {post.status === 'PUBLICADO' && (
-                <>
-                  <button
-                    type="button"
-                    role="menuitem"
-                    onClick={() => {
-                      setMenuOpen(false);
-                      setConfirmAction('unpublish');
-                    }}
-                    className="w-full flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-left hover:bg-[var(--bg-subtle)] cursor-pointer"
-                  >
-                    <Undo2 className="h-3.5 w-3.5 text-[var(--fg-muted)]" />
-                    <span>Despublicar</span>
-                  </button>
-                  <button
-                    type="button"
-                    role="menuitem"
-                    onClick={() => {
-                      setMenuOpen(false);
-                      setConfirmAction('archive');
-                    }}
-                    className="w-full flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-left hover:bg-[var(--bg-subtle)] cursor-pointer"
-                  >
-                    <Archive className="h-3.5 w-3.5 text-[var(--fg-muted)]" />
-                    <span>Archivar</span>
-                  </button>
-                </>
-              )}
-
-              {post.status === 'BORRADOR' && (
-                <button
-                  type="button"
-                  role="menuitem"
-                  onClick={() => {
-                    setMenuOpen(false);
-                    setConfirmAction('delete');
-                  }}
-                  className="w-full flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-[var(--danger)] hover:bg-[var(--danger)]/10 cursor-pointer"
-                >
-                  <Trash2 className="h-3.5 w-3.5" />
-                  <span>Eliminar borrador</span>
-                </button>
-              )}
-            </div>
-          )}
-        </div>
       </div>
 
       {publishDetail && (

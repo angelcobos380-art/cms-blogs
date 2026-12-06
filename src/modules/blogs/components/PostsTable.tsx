@@ -83,7 +83,7 @@ export function PostsTable({
                       </div>
                     )}
                   </td>
-                  <td className="py-2.5 px-4 whitespace-nowrap">
+                  <td className="py-2.5 px-4">
                     <PostActionsMenu post={post} />
                   </td>
                 </tr>
