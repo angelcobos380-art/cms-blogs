@@ -1,13 +1,25 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import type { Editor, JSONContent } from '@tiptap/react';
-import { ArrowLeft, Eye, Monitor, PanelRight, Send, Smartphone, Undo2 } from 'lucide-react';
+import {
+  ArrowLeft,
+  Eye,
+  Monitor,
+  PanelRight,
+  RotateCcw,
+  Save,
+  Send,
+  Smartphone,
+  Undo2,
+} from 'lucide-react';
 import { ROUTES } from '@app/router/routes';
 import { normalizeApiError } from '@core/api/errors';
+import { ConfirmDialog } from '@shared/components/ConfirmDialog';
 import { ErrorState } from '@shared/components/ErrorState';
 import { toast } from '@shared/components/Toaster';
 import { Button } from '@shared/components/ui/button';
 import { useUnsavedChangesGuard } from '@shared/hooks/useUnsavedChangesGuard';
+import { useSettingsStore } from '@settings';
 import { useTemplates } from '@templates';
 import { PublishDialog } from '../components/PublishDialog';
 import { StatusPill } from '../components/StatusPill';
@@ -40,6 +52,8 @@ export function PostEditorPage() {
 
   const [editorInstance, setEditorInstance] = useState<Editor | null>(null);
   const [publishOpen, setPublishOpen] = useState(false);
+  const [unpublishOpen, setUnpublishOpen] = useState(false);
+  const autosaveDelayMs = useSettingsStore((s) => s.autosaveDelayMs);
   const [draft, setDraft] = useState<{
     postId: string;
     title: string;
@@ -66,16 +80,40 @@ export function PostEditorPage() {
     saveStatus === 'dirty' || saveStatus === 'saving' || saveStatus === 'local-pending',
   );
 
+  const handleManualSave = useCallback(async () => {
+    if (!post || post.status === 'ARCHIVADO') return;
+    if (post.status === 'PUBLICADO') {
+      if (saveStatus !== 'local-pending' && saveStatus !== 'error') return;
+      try {
+        await commitPublishedChanges();
+        toast.success('Publicación actualizada');
+      } catch {
+        toast.error('No se pudo actualizar la publicación');
+      }
+      return;
+    }
+    await flushDraft();
+    if (useEditorStore.getState().saveStatus === 'saved') {
+      toast.success('Borrador guardado');
+    }
+  }, [commitPublishedChanges, flushDraft, post, saveStatus]);
+
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key === '\\') {
         e.preventDefault();
         toggleInspector();
+      } else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's') {
+        e.preventDefault();
+        void handleManualSave();
+      } else if ((e.metaKey || e.ctrlKey) && e.shiftKey && e.key.toLowerCase() === 'p') {
+        e.preventDefault();
+        setMode(useEditorStore.getState().mode === 'edit' ? 'reader' : 'edit');
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [toggleInspector]);
+  }, [handleManualSave, setMode, toggleInspector]);
 
   useEffect(() => {
     return () => resetEditor();
@@ -106,13 +144,28 @@ export function PostEditorPage() {
   }, [post, draft?.postId]);
 
   if (isLoading || !draft) {
-    return (
-      <div className="p-8 text-center text-sm text-[var(--fg-muted)]">
-        {isError ? (
+    if (isError) {
+      return (
+        <div className="max-w-7xl mx-auto">
           <ErrorState message={normalizeApiError(error).message} onRetry={() => refetch()} />
-        ) : (
-          'Cargando editor…'
-        )}
+        </div>
+      );
+    }
+    return (
+      <div className="max-w-7xl mx-auto space-y-4 animate-pulse" aria-busy="true" aria-label="Cargando editor">
+        <div className="h-13 rounded-xl border bg-[var(--card)]" />
+        <div className="flex flex-col lg:flex-row gap-5 items-start">
+          <div className="flex-1 w-full space-y-3">
+            <div className="h-11 rounded-xl border bg-[var(--card)]" />
+            <div className="h-[520px] rounded-2xl border bg-[var(--card)] p-8 space-y-4">
+              <div className="h-9 w-2/3 rounded-lg bg-[var(--bg-subtle)]" />
+              <div className="h-4 w-full rounded bg-[var(--bg-subtle)]" />
+              <div className="h-4 w-5/6 rounded bg-[var(--bg-subtle)]" />
+              <div className="h-4 w-3/4 rounded bg-[var(--bg-subtle)]" />
+            </div>
+          </div>
+          <div className="w-full lg:w-80 h-[420px] rounded-2xl border bg-[var(--card)]" />
+        </div>
       </div>
     );
   }
@@ -140,32 +193,38 @@ export function PostEditorPage() {
               ? `Error: ${saveError ?? 'no se pudo guardar'}`
               : 'Guardado';
 
+  const showManualDraftSave =
+    post.status === 'BORRADOR' &&
+    (saveStatus === 'dirty' || saveStatus === 'error' || autosaveDelayMs === 0);
+
   return (
     <div className="max-w-7xl mx-auto space-y-4">
-      {/* Topbar del editor */}
-      <div className="rounded-xl border bg-[var(--card)] px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
+      {/* Topbar fija del editor */}
+      <div className="sticky top-0 z-20 rounded-xl border bg-[var(--card)]/95 backdrop-blur-sm px-3.5 py-2 shadow-xs flex flex-wrap items-center justify-between gap-2.5">
+        <div className="flex items-center gap-2.5 min-w-0">
           <Link to={ROUTES.BLOGS}>
-            <Button variant="ghost" size="sm">
+            <Button variant="ghost" size="sm" title="Volver a Blogs">
               <ArrowLeft className="h-4 w-4" />
-              <span>Blogs</span>
+              <span className="hidden sm:inline">Blogs</span>
             </Button>
           </Link>
           <StatusPill status={post.status} />
-          <span className="text-xs text-[var(--fg-muted)]">{saveLabel}</span>
-          {saveStatus === 'error' && (
-            <Button variant="outline" size="sm" onClick={() => void flushDraft()}>
-              Reintentar
-            </Button>
-          )}
+          <span
+            className="text-xs text-[var(--fg-muted)] truncate"
+            role="status"
+            aria-live="polite"
+          >
+            {saveLabel}
+          </span>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-1.5">
           <div className="inline-flex rounded-lg border bg-[var(--bg-subtle)] p-0.5">
             <Button
               variant={mode === 'edit' ? 'primary' : 'ghost'}
               size="sm"
               onClick={() => setMode('edit')}
+              title="Modo edición (Cmd/Ctrl + Shift + P)"
             >
               Editar
             </Button>
@@ -173,6 +232,7 @@ export function PostEditorPage() {
               variant={mode === 'reader' ? 'primary' : 'ghost'}
               size="sm"
               onClick={() => setMode('reader')}
+              title="Vista previa de lectura (Cmd/Ctrl + Shift + P)"
             >
               <Eye className="h-3.5 w-3.5" />
               <span>Vista previa</span>
@@ -185,6 +245,7 @@ export function PostEditorPage() {
                 variant={device === 'desktop' ? 'secondary' : 'ghost'}
                 size="sm"
                 aria-label="Vista escritorio"
+                title="Escritorio"
                 onClick={() => setDevice('desktop')}
               >
                 <Monitor className="h-3.5 w-3.5" />
@@ -193,6 +254,7 @@ export function PostEditorPage() {
                 variant={device === 'mobile' ? 'secondary' : 'ghost'}
                 size="sm"
                 aria-label="Vista móvil"
+                title="Móvil (390px)"
                 onClick={() => setDevice('mobile')}
               >
                 <Smartphone className="h-3.5 w-3.5" />
@@ -208,29 +270,76 @@ export function PostEditorPage() {
               title="Alternar panel lateral (Cmd/Ctrl + \\)"
             >
               <PanelRight className="h-3.5 w-3.5" />
-              <span>{inspectorOpen ? 'Modo enfoque' : 'Mostrar panel'}</span>
+              <span className="hidden sm:inline">
+                {inspectorOpen ? 'Modo enfoque' : 'Inspector'}
+              </span>
             </Button>
           )}
 
-          {isPublished && saveStatus === 'local-pending' && (
+          {showManualDraftSave && (
             <Button
+              variant={saveStatus === 'error' ? 'danger' : 'outline'}
               size="sm"
-              disabled={isSaving}
-              onClick={async () => {
-                try {
-                  await commitPublishedChanges();
-                  toast.success('Publicación actualizada');
-                } catch {
-                  toast.error('No se pudo actualizar la publicación');
-                }
-              }}
+              disabled={isSaving || (saveStatus === 'saved' && autosaveDelayMs === 0)}
+              onClick={() => void handleManualSave()}
+              title="Guardar borrador (Cmd/Ctrl + S)"
             >
-              Actualizar publicación
+              <Save className="h-3.5 w-3.5" />
+              <span>{saveStatus === 'error' ? 'Reintentar' : 'Guardar'}</span>
             </Button>
+          )}
+
+          {isPublished && (saveStatus === 'local-pending' || saveStatus === 'error') && (
+            <>
+              <Button
+                variant="ghost"
+                size="sm"
+                disabled={isSaving}
+                title="Descartar cambios locales sin publicar"
+                onClick={() => {
+                  discardPublishedChanges();
+                  setDraft({
+                    postId: post.post_id,
+                    title: post.title,
+                    slug: post.slug,
+                    tags: post.tags ?? [],
+                    excerpt: post.excerpt ?? '',
+                    cover_image_url: post.cover_image_url ?? '',
+                    template_id: post.template_id ?? null,
+                    site_id: post.site_id ?? null,
+                    seo: post.seo ?? {},
+                    content_json:
+                      (post.content_json as JSONContent | null) ?? markdownToTiptapDoc(post.content),
+                    content_html: post.content_html ?? '',
+                  });
+                  toast.info('Cambios locales descartados');
+                }}
+              >
+                <RotateCcw className="h-3.5 w-3.5" />
+                <span>Descartar</span>
+              </Button>
+              <Button
+                size="sm"
+                disabled={isSaving}
+                onClick={() => void handleManualSave()}
+                title="Publicar cambios en el sitio (Cmd/Ctrl + S)"
+              >
+                <Save className="h-3.5 w-3.5" />
+                <span>{isSaving ? 'Actualizando…' : 'Actualizar sitio'}</span>
+              </Button>
+            </>
           )}
 
           {post.status === 'BORRADOR' && (
-            <Button size="sm" onClick={() => setPublishOpen(true)}>
+            <Button
+              size="sm"
+              onClick={async () => {
+                if (saveStatus === 'dirty') {
+                  await flushDraft();
+                }
+                setPublishOpen(true);
+              }}
+            >
               <Send className="h-3.5 w-3.5" />
               <span>Publicar</span>
             </Button>
@@ -241,10 +350,7 @@ export function PostEditorPage() {
               variant="outline"
               size="sm"
               disabled={unpublish.isPending}
-              onClick={async () => {
-                await unpublish.mutateAsync(post.post_id);
-                toast.info('Movido a borrador');
-              }}
+              onClick={() => setUnpublishOpen(true)}
             >
               <Undo2 className="h-3.5 w-3.5" />
               <span>Despublicar</span>
@@ -252,54 +358,6 @@ export function PostEditorPage() {
           )}
         </div>
       </div>
-
-      {isPublished && saveStatus === 'local-pending' && (
-        <div className="rounded-xl border border-[var(--accent)]/40 bg-[var(--accent-soft)] px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
-          <p className="text-xs font-medium text-[var(--fg)]">
-            Tienes cambios locales sin publicar en el sitio.
-          </p>
-          <div className="flex items-center gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={isSaving}
-              onClick={() => {
-                discardPublishedChanges();
-                setDraft({
-                  postId: post.post_id,
-                  title: post.title,
-                  slug: post.slug,
-                  tags: post.tags ?? [],
-                  excerpt: post.excerpt ?? '',
-                  cover_image_url: post.cover_image_url ?? '',
-                  template_id: post.template_id ?? null,
-                  seo: post.seo ?? {},
-                  content_json:
-                    (post.content_json as JSONContent | null) ?? markdownToTiptapDoc(post.content),
-                  content_html: post.content_html ?? '',
-                });
-                toast.info('Cambios locales descartados');
-              }}
-            >
-              Descartar
-            </Button>
-            <Button
-              size="sm"
-              disabled={isSaving}
-              onClick={async () => {
-                try {
-                  await commitPublishedChanges();
-                  toast.success('Publicación actualizada');
-                } catch {
-                  toast.error('No se pudo actualizar la publicación');
-                }
-              }}
-            >
-              Actualizar sitio
-            </Button>
-          </div>
-        </div>
-      )}
 
       {/* Superficie principal */}
       <div className="flex flex-col lg:flex-row gap-5 items-start">
@@ -351,6 +409,7 @@ export function PostEditorPage() {
         {mode === 'edit' && inspectorOpen && (
           <InspectorPanel
             editor={editorInstance}
+            title={draft.title}
             slug={draft.slug}
             publishedAt={post.published_at}
             tags={draft.tags}
@@ -393,6 +452,24 @@ export function PostEditorPage() {
         slug={draft.slug}
         contentHtml={draft.content_html}
         contentMarkdown={post.content}
+      />
+
+      <ConfirmDialog
+        open={unpublishOpen}
+        onClose={() => setUnpublishOpen(false)}
+        onConfirm={async () => {
+          try {
+            await unpublish.mutateAsync(post.post_id);
+            toast.info('Movido a borrador');
+            setUnpublishOpen(false);
+          } catch (err) {
+            toast.error(normalizeApiError(err).message);
+          }
+        }}
+        title="Despublicar artículo"
+        description={`"${draft.title || post.title}" dejará de estar visible públicamente y volverá a estado borrador.`}
+        confirmLabel="Despublicar"
+        isLoading={unpublish.isPending}
       />
     </div>
   );

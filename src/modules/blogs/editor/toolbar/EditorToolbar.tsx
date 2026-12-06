@@ -110,11 +110,11 @@ export function EditorToolbar({ editor, disabled = false }: EditorToolbarProps) 
   );
 
   return (
-    <div className="space-y-2">
-      <div className="flex flex-wrap items-center gap-1 rounded-xl border bg-[var(--card)] p-1.5 shadow-xs">
-        {btn('Negrita', editor.isActive('bold'), () => editor.chain().focus().toggleBold().run(), <Bold className="h-4 w-4" />)}
-        {btn('Cursiva', editor.isActive('italic'), () => editor.chain().focus().toggleItalic().run(), <Italic className="h-4 w-4" />)}
-        {btn('Subrayado', editor.isActive('underline'), () => editor.chain().focus().toggleUnderline().run(), <UnderlineIcon className="h-4 w-4" />)}
+    <div className="relative">
+      <div className="flex flex-wrap items-center gap-1 rounded-xl border bg-[var(--card)]/95 backdrop-blur-sm p-1.5 shadow-xs">
+        {btn('Negrita (Cmd/Ctrl+B)', editor.isActive('bold'), () => editor.chain().focus().toggleBold().run(), <Bold className="h-4 w-4" />)}
+        {btn('Cursiva (Cmd/Ctrl+I)', editor.isActive('italic'), () => editor.chain().focus().toggleItalic().run(), <Italic className="h-4 w-4" />)}
+        {btn('Subrayado (Cmd/Ctrl+U)', editor.isActive('underline'), () => editor.chain().focus().toggleUnderline().run(), <UnderlineIcon className="h-4 w-4" />)}
         <div className="mx-1 h-5 w-px bg-[var(--border)]" />
         {btn('Título H2', editor.isActive('heading', { level: 2 }), () => editor.chain().focus().toggleHeading({ level: 2 }).run(), <Heading2 className="h-4 w-4" />)}
         {btn('Título H3', editor.isActive('heading', { level: 3 }), () => editor.chain().focus().toggleHeading({ level: 3 }).run(), <Heading3 className="h-4 w-4" />)}
@@ -148,7 +148,7 @@ export function EditorToolbar({ editor, disabled = false }: EditorToolbarProps) 
       </div>
 
       {linkOpen && (
-        <div className="flex flex-wrap items-center gap-2 rounded-xl border bg-[var(--card)] p-2">
+        <div className="absolute left-0 right-0 top-full mt-1.5 z-30 flex flex-wrap items-center gap-2 rounded-xl border bg-[var(--card)] p-2 shadow-lg">
           <Input
             type="url"
             value={linkUrl}
@@ -188,7 +188,7 @@ export function EditorToolbar({ editor, disabled = false }: EditorToolbarProps) 
       )}
 
       {pendingImage && (
-        <div className="flex flex-wrap items-center gap-2 rounded-xl border bg-[var(--card)] p-2">
+        <div className="absolute left-0 right-0 top-full mt-1.5 z-30 flex flex-wrap items-center gap-2 rounded-xl border bg-[var(--card)] p-2 shadow-lg">
           <Input
             type="text"
             value={caption}

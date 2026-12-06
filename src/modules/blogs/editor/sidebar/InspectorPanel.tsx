@@ -27,6 +27,7 @@ const COLOR_SWATCHES = ['#111827', '#4f46e5', '#0ea5e9', '#16a34a', '#d97706', '
 
 interface InspectorPanelProps {
   editor: Editor | null;
+  title?: string;
   slug: string;
   publishedAt: string | null;
   tags: string[];
@@ -50,6 +51,7 @@ interface InspectorPanelProps {
 
 export function InspectorPanel({
   editor,
+  title = '',
   slug,
   publishedAt,
   tags,
@@ -127,12 +129,18 @@ export function InspectorPanel({
   const inCallout = editor?.isActive('callout') ?? false;
   const calloutVariant = (editor?.getAttributes('callout').variant as CalloutVariant) ?? 'info';
 
+  const selectedSite = sites.find((s) => s.site_id === siteId) ?? sites[0] ?? null;
+  const baseDomain = (selectedSite?.domain || 'https://tublog.com').replace(/\/+$/, '');
+  const effectiveSeoTitle = (seo.title?.trim() || title.trim() || 'Título del artículo');
+  const seoTitleLen = (seo.title ?? title).trim().length;
+  const seoDescLen = (seo.description ?? excerpt).trim().length;
+
   return (
-    <aside className="w-full lg:w-80 shrink-0 rounded-2xl border bg-[var(--card)] p-4 space-y-4 text-xs">
+    <aside className="w-full lg:w-80 shrink-0 lg:sticky lg:top-[60px] lg:max-h-[calc(100dvh-5.5rem)] lg:overflow-y-auto rounded-2xl border bg-[var(--card)] p-4 space-y-4 text-xs">
       {/* Header + Stats */}
       <div className="flex items-center justify-between">
         <span className="text-sm font-semibold">Inspector</span>
-        <span className="text-[var(--fg-muted)]">
+        <span className="text-[var(--fg-muted)] tabular-nums">
           {wordCount} pal · {readMinutes} min
         </span>
       </div>
@@ -360,9 +368,14 @@ export function InspectorPanel({
           </div>
 
           <div className="space-y-1.5">
-            <label htmlFor="inspector-excerpt" className="font-medium text-[var(--fg-muted)] block">
-              Extracto
-            </label>
+            <div className="flex items-center justify-between">
+              <label htmlFor="inspector-excerpt" className="font-medium text-[var(--fg-muted)]">
+                Extracto
+              </label>
+              <span className="text-[10px] text-[var(--fg-muted)] tabular-nums">
+                {excerpt.length}/300
+              </span>
+            </div>
             <textarea
               id="inspector-excerpt"
               rows={3}
@@ -371,7 +384,7 @@ export function InspectorPanel({
               value={excerpt}
               onChange={(e) => onChange({ excerpt: e.target.value || null })}
               placeholder="Resumen breve para tarjetas y listados…"
-              className="w-full rounded-lg border bg-[var(--bg)] p-2.5 text-xs text-[var(--fg)]"
+              className="w-full rounded-lg border bg-[var(--bg)] p-2.5 text-xs text-[var(--fg)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
             />
           </div>
 
@@ -413,21 +426,6 @@ export function InspectorPanel({
               onChange={(e) => handleCoverUpload(e.target.files?.[0])}
             />
           </div>
-
-          <div className="space-y-1.5 pt-2 border-t">
-            <span className="font-medium text-[var(--fg-muted)] block">Esquema de títulos</span>
-            {outline.length === 0 ? (
-              <p className="text-[var(--fg-muted)] italic">Sin subtítulos H2 o H3 todavía.</p>
-            ) : (
-              <ul className="space-y-1">
-                {outline.map((h, i) => (
-                  <li key={`${h.text}-${i}`} className="truncate" style={{ paddingLeft: h.level === 3 ? 12 : 0 }}>
-                    • {h.text}
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
         </div>
       )}
 
@@ -451,45 +449,65 @@ export function InspectorPanel({
           </div>
 
           <div className="space-y-1">
-            <label htmlFor="seo-title" className="font-medium text-[var(--fg-muted)] block">
-              SEO Title
-            </label>
+            <div className="flex items-center justify-between">
+              <label htmlFor="seo-title" className="font-medium text-[var(--fg-muted)]">
+                SEO Title
+              </label>
+              <span
+                className={cn(
+                  'text-[10px] tabular-nums',
+                  seoTitleLen > 60 ? 'text-[var(--warning)] font-medium' : 'text-[var(--fg-muted)]',
+                )}
+              >
+                {seoTitleLen}/60
+              </span>
+            </div>
             <Input
               id="seo-title"
               disabled={readOnly}
               value={seo.title ?? ''}
               onChange={(e) => onChange({ seo: { ...seo, title: e.target.value || null } })}
-              placeholder="Título personalizado en buscadores"
+              placeholder={title || 'Título personalizado en buscadores'}
               className="h-8 text-xs"
             />
           </div>
 
           <div className="space-y-1">
-            <label htmlFor="seo-desc" className="font-medium text-[var(--fg-muted)] block">
-              SEO Description
-            </label>
+            <div className="flex items-center justify-between">
+              <label htmlFor="seo-desc" className="font-medium text-[var(--fg-muted)]">
+                SEO Description
+              </label>
+              <span
+                className={cn(
+                  'text-[10px] tabular-nums',
+                  seoDescLen > 160 ? 'text-[var(--warning)] font-medium' : 'text-[var(--fg-muted)]',
+                )}
+              >
+                {seoDescLen}/160
+              </span>
+            </div>
             <textarea
               id="seo-desc"
               rows={3}
               disabled={readOnly}
               value={seo.description ?? ''}
               onChange={(e) => onChange({ seo: { ...seo, description: e.target.value || null } })}
-              placeholder="Meta descripción…"
-              className="w-full rounded-lg border bg-[var(--bg)] p-2 text-xs text-[var(--fg)]"
+              placeholder={excerpt || 'Meta descripción…'}
+              className="w-full rounded-lg border bg-[var(--bg)] p-2 text-xs text-[var(--fg)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
             />
           </div>
 
-          <div className="rounded-xl border bg-[var(--bg-subtle)] p-3 space-y-1">
+          <div className="rounded-xl border bg-[var(--bg-subtle)] p-3 space-y-1 min-w-0">
             <p className="text-[10px] font-semibold uppercase tracking-wider text-[var(--fg-muted)]">
               Vista previa en buscadores
             </p>
             <p className="text-[11px] text-[var(--success)] font-mono truncate">
-              https://tublog.com/blog/{slug || 'articulo'}
+              {baseDomain}/blog/{slug || 'articulo'}
             </p>
-            <p className="text-xs font-semibold text-[var(--accent)] truncate">
-              {seo.title || 'Título del artículo'}
+            <p className="text-xs font-semibold text-[var(--accent)] line-clamp-1 break-words">
+              {effectiveSeoTitle}
             </p>
-            <p className="text-[11px] text-[var(--fg-muted)] line-clamp-2">
+            <p className="text-[11px] text-[var(--fg-muted)] line-clamp-2 break-words">
               {seo.description || excerpt || 'Añade una meta descripción para mejorar el CTR en buscadores.'}
             </p>
           </div>

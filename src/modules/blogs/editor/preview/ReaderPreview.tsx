@@ -43,12 +43,14 @@ export function ReaderPreview({
               </div>
             )}
 
-            <h1 className="text-3xl md:text-4xl font-bold tracking-tight [font-family:var(--cms-heading-font,inherit)]">
+            <h1 className="text-3xl md:text-4xl font-bold tracking-tight break-words [font-family:var(--cms-heading-font,inherit)]">
               {title || 'Sin título'}
             </h1>
 
             {excerpt && (
-              <p className="text-base text-[var(--cms-text-muted,var(--fg-muted))]">{excerpt}</p>
+              <p className="text-base text-[var(--cms-text-muted,var(--fg-muted))] break-words">
+                {excerpt}
+              </p>
             )}
           </header>
 

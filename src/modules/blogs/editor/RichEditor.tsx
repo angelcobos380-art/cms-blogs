@@ -75,9 +75,13 @@ export function RichEditor({
   const isCentered = tokens?.layout.headerStyle === 'editorial-centered';
 
   return (
-    <div className="space-y-3">
-      <EditorToolbar editor={editor} disabled={readOnly} />
-      <BlockControls editor={editor} disabled={readOnly} />
+    <div className="space-y-2.5">
+      {!readOnly && (
+        <div className="sticky top-[56px] z-10 space-y-1.5 pt-1 pb-0.5 bg-[var(--bg)]/90 backdrop-blur-xs">
+          <EditorToolbar editor={editor} disabled={readOnly} />
+          <BlockControls editor={editor} disabled={readOnly} />
+        </div>
+      )}
       <SlashCommandMenu editor={editor} disabled={readOnly} />
 
       <TemplateScope tokens={tokens}>
