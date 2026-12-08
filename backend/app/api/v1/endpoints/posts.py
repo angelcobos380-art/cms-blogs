@@ -8,7 +8,7 @@ from sqlmodel import Session, select
 from app.core.database import Post, Site, Template, get_session
 from app.core.deploy import trigger_rebuild
 from app.core.sanitizer import extract_plain_text, sanitize_html
-from app.core.security import get_current_user
+from app.core.security import apply_owner_filter, assert_owner, get_current_user
 from app.core.utils import slugify
 from app.schemas.common import PaginatedResponse
 from app.schemas.post import PostCreate, PostListItem, PostResponse, PostStatus, PostUpdate
@@ -164,6 +164,7 @@ def create_post(
     clean_tags = [slugify(t) for t in (post_in.tags or []) if slugify(t)]
 
     post = Post(
+        owner_id=current_user.get("sub"),
         slug=resolved_slug,
         title=post_in.title,
         content=post_in.content,
@@ -196,7 +197,7 @@ def list_posts(
     session: Session = Depends(get_session),
     current_user: dict = Depends(get_current_user),
 ):
-    posts = session.exec(select(Post)).all()
+    posts = session.exec(apply_owner_filter(select(Post), Post, current_user)).all()
 
     if site_id:
         posts = [p for p in posts if p.site_id == site_id]
@@ -245,8 +246,7 @@ def get_post(
     current_user: dict = Depends(get_current_user),
 ):
     post = session.get(Post, post_id)
-    if not post:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Post no encontrado.")
+    assert_owner(post, current_user, "Post no encontrado.")
     return post
 
 
@@ -259,8 +259,7 @@ def patch_post(
     current_user: dict = Depends(get_current_user),
 ):
     post = session.get(Post, post_id)
-    if not post:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Post no encontrado.")
+    assert_owner(post, current_user, "Post no encontrado.")
     return _apply_update(post, post_in, session, background_tasks)
 
 
@@ -273,8 +272,7 @@ def update_post(
     current_user: dict = Depends(get_current_user),
 ):
     post = session.get(Post, post_id)
-    if not post:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Post no encontrado.")
+    assert_owner(post, current_user, "Post no encontrado.")
     return _apply_update(post, post_in, session, background_tasks)
 
 
@@ -286,8 +284,7 @@ def publish_post(
     current_user: dict = Depends(get_current_user),
 ):
     post = session.get(Post, post_id)
-    if not post:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Post no encontrado.")
+    assert_owner(post, current_user, "Post no encontrado.")
 
     if post.status != PostStatus.BORRADOR.value:
         raise HTTPException(
@@ -348,8 +345,7 @@ def unpublish_post(
     current_user: dict = Depends(get_current_user),
 ):
     post = session.get(Post, post_id)
-    if not post:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Post no encontrado.")
+    assert_owner(post, current_user, "Post no encontrado.")
 
     if post.status != PostStatus.PUBLICADO.value:
         raise HTTPException(
@@ -374,8 +370,7 @@ def archive_post(
     current_user: dict = Depends(get_current_user),
 ):
     post = session.get(Post, post_id)
-    if not post:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Post no encontrado.")
+    assert_owner(post, current_user, "Post no encontrado.")
 
     if post.status == PostStatus.ARCHIVADO.value:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="El post ya está ARCHIVADO.")
@@ -398,8 +393,7 @@ def restore_post(
     current_user: dict = Depends(get_current_user),
 ):
     post = session.get(Post, post_id)
-    if not post:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Post no encontrado.")
+    assert_owner(post, current_user, "Post no encontrado.")
 
     if post.status != PostStatus.ARCHIVADO.value:
         raise HTTPException(
@@ -422,8 +416,7 @@ def delete_post(
     current_user: dict = Depends(get_current_user),
 ):
     post = session.get(Post, post_id)
-    if not post:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Post no encontrado.")
+    assert_owner(post, current_user, "Post no encontrado.")
 
     if post.status != PostStatus.BORRADOR.value:
         raise HTTPException(

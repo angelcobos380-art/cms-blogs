@@ -7,7 +7,7 @@ from sqlmodel import Session, select
 
 from app.core.config import settings
 from app.core.database import Media, Post, get_session
-from app.core.security import get_current_user
+from app.core.security import apply_owner_filter, assert_owner, get_current_user
 from app.core.storage import get_storage_backend
 from app.schemas.common import PaginatedResponse
 from app.schemas.media import MediaResponse
@@ -56,6 +56,7 @@ async def upload_media(
     stored = storage.save(data, content_type)
 
     media = Media(
+        owner_id=current_user.get("sub"),
         url=stored.url,
         storage_key=stored.storage_key,
         mime=content_type,
@@ -77,7 +78,11 @@ def list_media(
     session: Session = Depends(get_session),
     current_user: dict = Depends(get_current_user),
 ):
-    items = sorted(session.exec(select(Media)).all(), key=lambda m: m.created_at, reverse=True)
+    items = sorted(
+        session.exec(apply_owner_filter(select(Media), Media, current_user)).all(),
+        key=lambda m: m.created_at,
+        reverse=True,
+    )
     total = len(items)
     start = (page - 1) * page_size
     page_items = [MediaResponse.model_validate(m) for m in items[start : start + page_size]]
@@ -96,8 +101,7 @@ def delete_media(
     current_user: dict = Depends(get_current_user),
 ):
     media = session.get(Media, media_id)
-    if not media:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Archivo no encontrado.")
+    assert_owner(media, current_user, "Archivo no encontrado.")
 
     for post in session.exec(select(Post)).all():
         if post.cover_image_url == media.url or (post.content_html and media.url in post.content_html):

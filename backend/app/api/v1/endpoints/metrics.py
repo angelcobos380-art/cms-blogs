@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from sqlmodel import Session, select
 
 from app.core.database import Post, PostView, PostViewDaily, Project, ProjectView, get_session
-from app.core.security import get_current_user
+from app.core.security import apply_owner_filter, assert_owner, get_current_user
 from app.schemas.metric import (
     MetricsOverview,
     MetricsSummaryResponse,
@@ -88,8 +88,8 @@ def metrics_overview(
     session: Session = Depends(get_session),
     current_user: dict = Depends(get_current_user),
 ):
-    post_stmt = select(Post)
-    project_stmt = select(Project)
+    post_stmt = apply_owner_filter(select(Post), Post, current_user)
+    project_stmt = apply_owner_filter(select(Project), Project, current_user)
     if site_id:
         post_stmt = post_stmt.where(Post.site_id == site_id)
         project_stmt = project_stmt.where(Project.site_id == site_id)
@@ -146,7 +146,7 @@ def metrics_summary(
     session: Session = Depends(get_session),
     current_user: dict = Depends(get_current_user),
 ):
-    stmt = select(Post)
+    stmt = apply_owner_filter(select(Post), Post, current_user)
     if site_id:
         stmt = stmt.where(Post.site_id == site_id)
     posts = session.exec(stmt).all()
@@ -269,12 +269,12 @@ def metrics_views(
     if post_id:
         stmt = stmt.where(PostViewDaily.post_id == post_id)
 
-    rows = session.exec(stmt).all()
+    user_post_stmt = apply_owner_filter(select(Post), Post, current_user)
     if site_id:
-        site_post_ids = {
-            p.post_id for p in session.exec(select(Post).where(Post.site_id == site_id)).all()
-        }
-        rows = [r for r in rows if r.site_id == site_id or r.post_id in site_post_ids]
+        user_post_stmt = user_post_stmt.where(Post.site_id == site_id)
+    user_post_ids = {p.post_id for p in session.exec(user_post_stmt).all()}
+
+    rows = [r for r in session.exec(stmt).all() if r.post_id in user_post_ids]
     daily_totals: defaultdict[str, int] = defaultdict(int)
     for row in rows:
         daily_totals[row.date] += row.count
@@ -312,8 +312,7 @@ def post_metrics(
     current_user: dict = Depends(get_current_user),
 ):
     post = session.get(Post, post_id)
-    if not post:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Post no encontrado.")
+    assert_owner(post, current_user, "Post no encontrado.")
     view = session.get(PostView, post_id)
     return PostMetricsItem(
         post_id=post.post_id,
@@ -331,8 +330,7 @@ def project_metrics(
     current_user: dict = Depends(get_current_user),
 ):
     project = session.get(Project, project_id)
-    if not project:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Proyecto no encontrado.")
+    assert_owner(project, current_user, "Proyecto no encontrado.")
     view = session.get(ProjectView, project_id)
     return ProjectMetricsItem(
         project_id=project.project_id,

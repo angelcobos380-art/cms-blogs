@@ -5,7 +5,7 @@ from fastapi import APIRouter, Depends, HTTPException, Response, status
 from sqlmodel import Session, select
 
 from app.core.database import Post, PostViewDaily, Project, Site, get_session
-from app.core.security import get_current_user
+from app.core.security import apply_owner_filter, assert_owner, get_current_user
 from app.core.utils import slugify
 from app.schemas.site import SiteCreate, SiteResponse, SiteUpdate
 
@@ -28,7 +28,7 @@ def list_sites(
     session: Session = Depends(get_session),
     current_user: dict = Depends(get_current_user),
 ):
-    sites = session.exec(select(Site)).all()
+    sites = session.exec(apply_owner_filter(select(Site), Site, current_user)).all()
     return sorted(sites, key=lambda s: s.created_at)
 
 
@@ -51,6 +51,7 @@ def create_site(
         )
 
     site = Site(
+        owner_id=current_user.get("sub"),
         name=site_in.name.strip(),
         slug=resolved_slug,
         domain=site_in.domain.strip() if site_in.domain else None,
@@ -71,8 +72,7 @@ def update_site(
     current_user: dict = Depends(get_current_user),
 ):
     site = session.get(Site, site_id)
-    if not site:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Sitio no encontrado.")
+    assert_owner(site, current_user, "Sitio no encontrado.")
 
     fields = site_in.model_fields_set
     if "name" in fields and site_in.name is not None:
@@ -98,8 +98,7 @@ def delete_site(
     current_user: dict = Depends(get_current_user),
 ):
     site = session.get(Site, site_id)
-    if not site:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Sitio no encontrado.")
+    assert_owner(site, current_user, "Sitio no encontrado.")
 
     for post in session.exec(select(Post).where(Post.site_id == site_id)).all():
         post.site_id = None
