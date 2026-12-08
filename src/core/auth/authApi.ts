@@ -17,6 +17,11 @@ export const authApi = {
     return data;
   },
 
+  async register(payload: LoginPayload): Promise<TokenResponse> {
+    const { data } = await httpClient.post<TokenResponse>('/auth/register', payload);
+    return data;
+  },
+
   async me(): Promise<AuthUser> {
     const { data } = await httpClient.get<AuthUser>('/auth/me');
     return data;

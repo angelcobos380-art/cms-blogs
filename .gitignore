@@ -6,7 +6,6 @@ coverage/
 .DS_Store
 *.log
 *.tsbuildinfo
-public/mockServiceWorker.js
 
 # Python / Backend FastAPI
 __pycache__/

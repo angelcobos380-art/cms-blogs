@@ -74,3 +74,24 @@ def record_login_attempt(session: Session, email: str, success: bool) -> None:
         session.delete(attempt)
 
     session.commit()
+
+
+def apply_owner_filter(stmt: Any, model_cls: Any, current_user: Dict[str, Any]) -> Any:
+    user_id = current_user.get("sub")
+    if current_user.get("role") == "ADMIN":
+        return stmt.where((model_cls.owner_id == user_id) | (model_cls.owner_id.is_(None)))
+    return stmt.where(model_cls.owner_id == user_id)
+
+
+def assert_owner(
+    record: Any,
+    current_user: Dict[str, Any],
+    not_found_detail: str = "Recurso no encontrado.",
+) -> None:
+    if not record:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=not_found_detail)
+    owner_id = getattr(record, "owner_id", None)
+    if owner_id is None and current_user.get("role") == "ADMIN":
+        return
+    if owner_id != current_user.get("sub"):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=not_found_detail)

@@ -6,6 +6,11 @@ class LoginRequest(BaseModel):
     password: str = Field(..., examples=["Admin123!"])
 
 
+class RegisterRequest(BaseModel):
+    email: EmailStr = Field(..., examples=["autor@example.com"])
+    password: str = Field(..., min_length=8, max_length=72, examples=["MiClaveSegura123"])
+
+
 class TokenResponse(BaseModel):
     access_token: str
     token_type: str = "Bearer"

@@ -6,7 +6,7 @@ from sqlmodel import Session, select
 
 from app.core.database import Project, Site, get_session
 from app.core.deploy import trigger_rebuild
-from app.core.security import get_current_user
+from app.core.security import apply_owner_filter, assert_owner, get_current_user
 from app.core.utils import slugify
 from app.schemas.project import ProjectCreate, ProjectResponse, ProjectStatus, ProjectUpdate
 
@@ -41,6 +41,7 @@ def create_project(project_in: ProjectCreate, session: Session = Depends(get_ses
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="El slug derivado del proyecto ya existe.")
 
     project = Project(
+        owner_id=current_user.get("sub"),
         slug=generated_slug,
         title=project_in.title,
         description=project_in.description,
@@ -64,7 +65,7 @@ def list_projects(
     session: Session = Depends(get_session),
     current_user: dict = Depends(get_current_user),
 ):
-    stmt = select(Project)
+    stmt = apply_owner_filter(select(Project), Project, current_user)
     if site_id:
         stmt = stmt.where(Project.site_id == site_id)
     return session.exec(stmt).all()
@@ -73,8 +74,7 @@ def list_projects(
 @router.put("/{project_id}", response_model=ProjectResponse)
 def update_project(project_id: str, project_in: ProjectUpdate, session: Session = Depends(get_session), current_user: dict = Depends(get_current_user)):
     project = session.get(Project, project_id)
-    if not project:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Proyecto no encontrado.")
+    assert_owner(project, current_user, "Proyecto no encontrado.")
 
     fields = project_in.model_fields_set
 
@@ -116,8 +116,7 @@ def update_project(project_id: str, project_in: ProjectUpdate, session: Session 
 @router.post("/{project_id}/publish", response_model=ProjectResponse)
 def publish_project(project_id: str, background_tasks: BackgroundTasks, session: Session = Depends(get_session), current_user: dict = Depends(get_current_user)):
     project = session.get(Project, project_id)
-    if not project:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Proyecto no encontrado.")
+    assert_owner(project, current_user, "Proyecto no encontrado.")
 
     if project.status != ProjectStatus.BORRADOR.value:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Solo proyectos en estado BORRADOR pueden publicarse.")
@@ -137,8 +136,7 @@ def publish_project(project_id: str, background_tasks: BackgroundTasks, session:
 @router.post("/{project_id}/unpublish", response_model=ProjectResponse)
 def unpublish_project(project_id: str, background_tasks: BackgroundTasks, session: Session = Depends(get_session), current_user: dict = Depends(get_current_user)):
     project = session.get(Project, project_id)
-    if not project:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Proyecto no encontrado.")
+    assert_owner(project, current_user, "Proyecto no encontrado.")
 
     if project.status != ProjectStatus.PUBLICADO.value:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Solo proyectos en estado PUBLICADO pueden despublicarse.")
@@ -155,8 +153,7 @@ def unpublish_project(project_id: str, background_tasks: BackgroundTasks, sessio
 @router.delete("/{project_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_project(project_id: str, background_tasks: BackgroundTasks, session: Session = Depends(get_session), current_user: dict = Depends(get_current_user)):
     project = session.get(Project, project_id)
-    if not project:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Proyecto no encontrado.")
+    assert_owner(project, current_user, "Proyecto no encontrado.")
 
     session.delete(project)
     session.commit()
