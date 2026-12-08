@@ -55,4 +55,27 @@ describe('LoginPage (integración MSW)', () => {
       expect(authStore.getState().user?.email).toBe('admin@example.com');
     });
   });
+
+  it('limpia errores previos al cambiar de pestaña y muestra guía de registro', async () => {
+    renderLogin();
+
+    fireEvent.change(screen.getByLabelText(/correo electrónico/i), {
+      target: { value: 'admin@example.com' },
+    });
+    fireEvent.change(screen.getByLabelText(/contraseña/i), {
+      target: { value: 'wrong-pass' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /entrar al panel/i }));
+
+    await waitFor(() => {
+      expect(screen.getByRole('alert')).toHaveTextContent('Credenciales incorrectas');
+    });
+
+    const registerTab = screen.getByRole('tab', { name: /crear cuenta/i });
+    fireEvent.click(registerTab);
+
+    expect(registerTab).toHaveAttribute('aria-selected', 'true');
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(screen.getByText(/mínimo 8 caracteres/i)).toBeInTheDocument();
+  });
 });

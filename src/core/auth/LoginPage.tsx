@@ -26,8 +26,17 @@ export function LoginPage() {
   const isBusy =
     loginMutation.isPending || registerMutation.isPending || demoMutation.isPending;
 
+  const switchMode = (nextMode: 'login' | 'register') => {
+    if (nextMode === mode) return;
+    setMode(nextMode);
+    loginMutation.reset();
+    registerMutation.reset();
+    demoMutation.reset();
+  };
+
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
+    demoMutation.reset();
     try {
       await activeMutation.mutateAsync({ email: email.trim(), password });
       const from = (location.state as { from?: string } | null)?.from ?? '/dashboard';
@@ -38,6 +47,8 @@ export function LoginPage() {
   };
 
   const handleDemo = async () => {
+    loginMutation.reset();
+    registerMutation.reset();
     try {
       await demoMutation.mutateAsync();
       navigate('/dashboard', { replace: true });
@@ -59,10 +70,16 @@ export function LoginPage() {
           <h1 className="text-lg font-semibold tracking-tight pt-1">{env.VITE_APP_NAME}</h1>
         </div>
 
-        <div className="grid grid-cols-2 rounded-xl border bg-[var(--bg-subtle)] p-1 text-xs">
+        <div
+          role="tablist"
+          aria-label="Modo de acceso"
+          className="grid grid-cols-2 rounded-xl border bg-[var(--bg-subtle)] p-1 text-xs"
+        >
           <button
             type="button"
-            onClick={() => setMode('login')}
+            role="tab"
+            aria-selected={mode === 'login'}
+            onClick={() => switchMode('login')}
             className={cn(
               'rounded-lg py-1.5 font-medium transition-colors duration-150 ease-out cursor-pointer',
               mode === 'login'
@@ -74,7 +91,9 @@ export function LoginPage() {
           </button>
           <button
             type="button"
-            onClick={() => setMode('register')}
+            role="tab"
+            aria-selected={mode === 'register'}
+            onClick={() => switchMode('register')}
             className={cn(
               'rounded-lg py-1.5 font-medium transition-colors duration-150 ease-out cursor-pointer',
               mode === 'register'
@@ -101,7 +120,7 @@ export function LoginPage() {
                 autoComplete="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="admin@example.com"
+                placeholder={mode === 'login' ? 'admin@example.com' : 'tu@correo.com'}
                 className="pl-9"
               />
             </div>
@@ -134,6 +153,9 @@ export function LoginPage() {
                 {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
               </button>
             </div>
+            {mode === 'register' && (
+              <p className="text-[11px] text-[var(--fg-muted)]">Mínimo 8 caracteres.</p>
+            )}
           </div>
 
           {errorMessage && (
@@ -154,7 +176,7 @@ export function LoginPage() {
           </Button>
         </form>
 
-        <div className="pt-3 border-t space-y-2">
+        <div className="pt-3 border-t space-y-1.5">
           <Button
             type="button"
             variant="outline"
@@ -164,6 +186,9 @@ export function LoginPage() {
           >
             {demoMutation.isPending ? 'Cargando demo…' : 'Probar demo'}
           </Button>
+          <p className="text-[11px] text-center text-[var(--fg-muted)]">
+            Explora el panel con datos locales de prueba.
+          </p>
         </div>
       </div>
     </div>

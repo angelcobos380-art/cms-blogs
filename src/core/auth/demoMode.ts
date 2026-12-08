@@ -1,3 +1,5 @@
+import { env } from '@core/config/env';
+
 const DEMO_KEY = 'cms_demo_mode';
 
 let workerPromise: Promise<void> | null = null;
@@ -34,4 +36,15 @@ export async function startDemoWorker(): Promise<void> {
     })();
   }
   await workerPromise;
+}
+
+export async function stopDemoWorker(): Promise<void> {
+  if (env.VITE_ENABLE_MOCKS || !workerPromise) return;
+  try {
+    await workerPromise;
+    const { worker } = await import('../../test/mocks/browser');
+    worker.stop();
+  } finally {
+    workerPromise = null;
+  }
 }
