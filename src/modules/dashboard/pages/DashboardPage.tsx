@@ -182,19 +182,22 @@ export function DashboardPage() {
         actions={
           <>
             {sites.length > 0 && (
-              <select
-                aria-label="Filtrar por sitio"
-                value={selectedSiteId}
-                onChange={(e) => updateQuery({ site: e.target.value })}
-                className="h-9 w-full sm:w-auto max-w-full rounded-lg border bg-[var(--card)] px-2.5 text-xs text-[var(--fg)]"
-              >
-                <option value="">Todos los sitios</option>
-                {sites.map((s) => (
-                  <option key={s.site_id} value={s.site_id}>
-                    {s.name}
-                  </option>
-                ))}
-              </select>
+              <div className="relative w-full sm:w-auto">
+                <select
+                  aria-label="Filtrar por sitio"
+                  value={selectedSiteId}
+                  onChange={(e) => updateQuery({ site: e.target.value })}
+                  className="h-8 w-full sm:w-auto max-w-full appearance-none rounded-lg border bg-[var(--card)] pl-3 pr-8 text-xs font-medium text-[var(--fg)] cursor-pointer hover:bg-[var(--bg-subtle)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
+                >
+                  <option value="">Todos los sitios</option>
+                  {sites.map((s) => (
+                    <option key={s.site_id} value={s.site_id}>
+                      {s.name}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown className="pointer-events-none h-3.5 w-3.5 text-[var(--fg-muted)] absolute right-2.5 top-1/2 -translate-y-1/2" />
+              </div>
             )}
 
             <div className="relative" ref={exportMenuRef}>
