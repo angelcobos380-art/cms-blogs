@@ -2,6 +2,7 @@ import { useCallback, useEffect } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { authApi, type LoginPayload } from './authApi';
 import { authStore } from './authStore';
+import { disableDemoMode, enableDemoMode, startDemoWorker } from './demoMode';
 
 export function useAuthSessionBootstrap() {
   const token = authStore((s) => s.token);
@@ -51,6 +52,7 @@ export function useAuth() {
 
   const loginMutation = useMutation({
     mutationFn: async (payload: LoginPayload) => {
+      disableDemoMode();
       const { access_token } = await authApi.login(payload);
       setToken(access_token);
       const me = await authApi.me();
@@ -59,7 +61,34 @@ export function useAuth() {
     },
   });
 
+  const registerMutation = useMutation({
+    mutationFn: async (payload: LoginPayload) => {
+      disableDemoMode();
+      const { access_token } = await authApi.register(payload);
+      setToken(access_token);
+      const me = await authApi.me();
+      setUser(me);
+      return me;
+    },
+  });
+
+  const demoMutation = useMutation({
+    mutationFn: async () => {
+      enableDemoMode();
+      await startDemoWorker();
+      const { access_token } = await authApi.login({
+        email: 'admin@example.com',
+        password: 'Admin123!',
+      });
+      setToken(access_token);
+      const me = await authApi.me();
+      setUser(me);
+      return me;
+    },
+  });
+
   const logout = useCallback(() => {
+    disableDemoMode();
     clearSession();
     queryClient.clear();
   }, [clearSession, queryClient]);
@@ -70,6 +99,8 @@ export function useAuth() {
     isAuthenticated: Boolean(token && user),
     isHydrated,
     loginMutation,
+    registerMutation,
+    demoMutation,
     logout,
   };
 }
