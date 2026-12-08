@@ -97,7 +97,7 @@ export function LoginPage() {
     <div className="min-h-dvh flex items-center justify-center bg-[var(--bg)] px-4 py-8">
       <div className="w-full max-w-4xl grid grid-cols-1 md:grid-cols-12 rounded-3xl border bg-[var(--card)] shadow-sm overflow-hidden">
         {/* Panel editorial izquierdo (visible desde tablet/escritorio) */}
-        <aside className="hidden md:flex md:col-span-5 flex-col justify-between gap-8 p-7 bg-[var(--primary)] text-[var(--primary-fg)] relative overflow-hidden">
+        <aside className="hidden md:flex md:col-span-5 flex-col justify-between p-8 bg-[var(--primary)] text-[var(--primary-fg)] relative overflow-hidden">
           <div
             aria-hidden="true"
             className="pointer-events-none absolute inset-0 opacity-15"
@@ -108,7 +108,7 @@ export function LoginPage() {
             }}
           />
 
-          <div className="relative space-y-5">
+          <div className="relative space-y-6">
             <div className="inline-flex items-center gap-2.5">
               <div className="h-9 w-9 rounded-xl bg-[var(--primary-fg)] text-[var(--primary)] flex items-center justify-center font-bold text-sm shadow-xs">
                 C
@@ -116,7 +116,7 @@ export function LoginPage() {
               <span className="text-sm font-semibold tracking-tight">{env.VITE_APP_NAME}</span>
             </div>
 
-            <div className="space-y-2">
+            <div className="space-y-2 pt-4">
               <h2 className="text-2xl font-semibold tracking-tight leading-snug">
                 Tu contenido headless, en un solo lugar.
               </h2>
@@ -126,7 +126,7 @@ export function LoginPage() {
             </div>
           </div>
 
-          <ul className="relative space-y-3 text-xs">
+          <ul className="relative space-y-3 pt-8 text-xs">
             <li className="flex items-start gap-2.5">
               <FileText className="h-4 w-4 shrink-0 mt-0.5 opacity-90" />
               <div>
