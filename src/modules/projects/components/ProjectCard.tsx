@@ -8,6 +8,7 @@ import type { Project } from '../types/project.types';
 
 interface ProjectCardProps {
   project: Project;
+  displayOrder?: number;
   dragDisabled?: boolean;
   isTransitioning?: boolean;
   onEdit: (project: Project) => void;
@@ -36,6 +37,7 @@ function DragHandleIcon() {
 
 export function ProjectCard({
   project,
+  displayOrder,
   dragDisabled = false,
   isTransitioning = false,
   onEdit,
@@ -98,7 +100,7 @@ export function ProjectCard({
             />
             {project.is_featured && <StatusBadge label="Destacado" tone="info" />}
             <span className="text-[11px] font-mono text-[var(--fg-muted)] tabular-nums">
-              #{project.sort_order + 1}
+              #{displayOrder ?? project.sort_order + 1}
             </span>
           </div>
 
