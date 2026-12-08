@@ -1,10 +1,11 @@
 import { http, HttpResponse } from 'msw';
 import type { Post } from '@blogs';
+import { env } from '@core/config/env';
 import type { Project } from '@projects';
 import type { Site } from '@settings';
 import { slugify } from '@shared/lib/slug';
 
-const API = 'http://localhost:8000/api/v1';
+const API = env.VITE_API_URL.replace(/\/$/, '');
 
 export const mockUser = {
   user_id: '019a-user-01',
@@ -259,6 +260,13 @@ export const handlers = [
       return HttpResponse.json({ access_token: 'mock-jwt-token', token_type: 'Bearer' });
     }
     return HttpResponse.json({ detail: 'Credenciales incorrectas' }, { status: 401 });
+  }),
+
+  http.post(`${API}/auth/register`, async () => {
+    return HttpResponse.json(
+      { access_token: 'mock-jwt-token', token_type: 'Bearer' },
+      { status: 201 },
+    );
   }),
 
   http.get(`${API}/auth/me`, ({ request }) => {

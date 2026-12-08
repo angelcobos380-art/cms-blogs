@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from sqlmodel import Session, select
 
 from app.core.database import Post, Template, get_session
-from app.core.security import get_current_user
+from app.core.security import apply_owner_filter, assert_owner, get_current_user
 from app.schemas.common import PaginatedResponse
 from app.schemas.template import TemplateCreate, TemplateResponse, TemplateStatus, TemplateUpdate
 
@@ -35,7 +35,10 @@ def list_templates(
     session: Session = Depends(get_session),
     current_user: dict = Depends(get_current_user),
 ):
-    templates = session.exec(select(Template)).all()
+    user_id = current_user.get("sub")
+    templates = session.exec(
+        select(Template).where((Template.owner_id == user_id) | (Template.owner_id.is_(None)))
+    ).all()
 
     if status_filter and status_filter.upper() != "ALL":
         allowed = {s.strip().upper() for s in status_filter.split(",") if s.strip()}
@@ -78,6 +81,7 @@ def create_template(
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Ya existe una plantilla con ese nombre.")
 
     tpl = Template(
+        owner_id=current_user.get("sub"),
         name=name,
         description=tpl_in.description.strip(),
         status=TemplateStatus.ACTIVA.value,
@@ -97,7 +101,7 @@ def get_template(
     current_user: dict = Depends(get_current_user),
 ):
     tpl = session.get(Template, template_id)
-    if not tpl:
+    if not tpl or (tpl.owner_id is not None and tpl.owner_id != current_user.get("sub")):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Plantilla no encontrada.")
     return tpl
 
@@ -110,8 +114,7 @@ def update_template(
     current_user: dict = Depends(get_current_user),
 ):
     tpl = session.get(Template, template_id)
-    if not tpl:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Plantilla no encontrada.")
+    assert_owner(tpl, current_user, "Plantilla no encontrada.")
 
     if tpl_in.name is not None:
         name = tpl_in.name.strip()
@@ -139,7 +142,7 @@ def duplicate_template(
     current_user: dict = Depends(get_current_user),
 ):
     orig = session.get(Template, template_id)
-    if not orig:
+    if not orig or (orig.owner_id is not None and orig.owner_id != current_user.get("sub")):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Plantilla no encontrada.")
 
     base_name = f"{orig.name} (copia)"
@@ -151,6 +154,7 @@ def duplicate_template(
         counter += 1
 
     copy = Template(
+        owner_id=current_user.get("sub"),
         name=candidate,
         description=orig.description,
         status=TemplateStatus.ACTIVA.value,
@@ -170,8 +174,7 @@ def archive_template(
     current_user: dict = Depends(get_current_user),
 ):
     tpl = session.get(Template, template_id)
-    if not tpl:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Plantilla no encontrada.")
+    assert_owner(tpl, current_user, "Plantilla no encontrada.")
 
     if tpl.is_default:
         tpl.is_default = False
@@ -190,8 +193,7 @@ def restore_template(
     current_user: dict = Depends(get_current_user),
 ):
     tpl = session.get(Template, template_id)
-    if not tpl:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Plantilla no encontrada.")
+    assert_owner(tpl, current_user, "Plantilla no encontrada.")
 
     tpl.status = TemplateStatus.ACTIVA.value
     tpl.updated_at = _now()
@@ -208,8 +210,7 @@ def set_default_template(
     current_user: dict = Depends(get_current_user),
 ):
     tpl = session.get(Template, template_id)
-    if not tpl:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Plantilla no encontrada.")
+    assert_owner(tpl, current_user, "Plantilla no encontrada.")
 
     if tpl.status != TemplateStatus.ACTIVA.value:
         raise HTTPException(
@@ -217,7 +218,9 @@ def set_default_template(
             detail="Una plantilla ARCHIVADA no puede ser predeterminada.",
         )
 
-    for other in session.exec(select(Template).where(Template.is_default == True)).all():  # noqa: E712
+    for other in session.exec(
+        apply_owner_filter(select(Template).where(Template.is_default == True), Template, current_user)  # noqa: E712
+    ).all():
         other.is_default = False
         session.add(other)
 
@@ -236,8 +239,7 @@ def delete_template(
     current_user: dict = Depends(get_current_user),
 ):
     tpl = session.get(Template, template_id)
-    if not tpl:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Plantilla no encontrada.")
+    assert_owner(tpl, current_user, "Plantilla no encontrada.")
 
     in_use = session.exec(select(Post).where(Post.template_id == template_id)).first()
     if in_use:

@@ -86,6 +86,7 @@ class Site(SQLModel, table=True):
     __tablename__ = "sites"
 
     site_id: str = Field(default_factory=new_id, primary_key=True)
+    owner_id: Optional[str] = Field(default=None, foreign_key="user.user_id", index=True)
     name: str = Field(max_length=100)
     slug: str = Field(index=True, unique=True, max_length=100)
     domain: Optional[str] = Field(default=None, max_length=255)
@@ -99,6 +100,7 @@ class Template(SQLModel, table=True):
     __tablename__ = "templates"
 
     template_id: str = Field(default_factory=new_id, primary_key=True)
+    owner_id: Optional[str] = Field(default=None, foreign_key="user.user_id", index=True)
     name: str = Field(index=True, unique=True, max_length=100)
     description: str = Field(default="", max_length=300)
     status: str = Field(default="ACTIVA", max_length=20)
@@ -110,6 +112,7 @@ class Template(SQLModel, table=True):
 
 class Post(SQLModel, table=True):
     post_id: str = Field(default_factory=new_id, primary_key=True)
+    owner_id: Optional[str] = Field(default=None, foreign_key="user.user_id", index=True)
     slug: str = Field(index=True, unique=True)
     title: str
     content: Optional[str] = Field(default=None)
@@ -134,6 +137,7 @@ class Media(SQLModel, table=True):
     __tablename__ = "media"
 
     media_id: str = Field(default_factory=new_id, primary_key=True)
+    owner_id: Optional[str] = Field(default=None, foreign_key="user.user_id", index=True)
     url: str = Field(max_length=500)
     storage_key: str = Field(max_length=300)
     mime: str = Field(max_length=50)
@@ -153,6 +157,7 @@ class LoginAttempt(SQLModel, table=True):
 
 class Project(SQLModel, table=True):
     project_id: str = Field(default_factory=new_id, primary_key=True)
+    owner_id: Optional[str] = Field(default=None, foreign_key="user.user_id", index=True)
     slug: str = Field(index=True, unique=True)
     title: str
     description: str

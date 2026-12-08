@@ -257,10 +257,11 @@ export function ProjectsPage() {
             strategy={verticalListSortingStrategy}
           >
             <div className="space-y-3">
-              {filteredProjects.map((project) => (
+              {filteredProjects.map((project, index) => (
                 <ProjectCard
                   key={project.project_id}
                   project={project}
+                  displayOrder={index + 1}
                   dragDisabled={isFiltered}
                   isTransitioning={transitioningId === project.project_id}
                   onEdit={openEdit}
