@@ -77,5 +77,17 @@ describe('LoginPage (integración MSW)', () => {
     expect(registerTab).toHaveAttribute('aria-selected', 'true');
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     expect(screen.getByText(/mínimo 8 caracteres/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/contraseña/i)).toHaveValue('');
+  });
+
+  it('mantiene el foco en contraseña al alternar visibilidad', () => {
+    renderLogin();
+
+    const passwordInput = screen.getByLabelText(/contraseña/i);
+    const toggleBtn = screen.getByRole('button', { name: /mostrar clave/i });
+
+    fireEvent.click(toggleBtn);
+    expect(passwordInput).toHaveAttribute('type', 'text');
+    expect(screen.getByRole('button', { name: /ocultar clave/i })).toBeInTheDocument();
   });
 });

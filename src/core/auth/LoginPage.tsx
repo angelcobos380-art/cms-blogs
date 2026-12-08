@@ -1,5 +1,5 @@
-import { useState, type FormEvent } from 'react';
-import { Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   CheckCircle2,
   Eye,
@@ -21,28 +21,50 @@ import { useAuth } from './useAuth';
 export function LoginPage() {
   const navigate = useNavigate();
   const location = useLocation();
+  const [searchParams] = useSearchParams();
   const { isAuthenticated, loginMutation, registerMutation, demoMutation } = useAuth();
   const [mode, setMode] = useState<'login' | 'register'>('login');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [slowStart, setSlowStart] = useState(false);
+  const passwordInputRef = useRef<HTMLInputElement>(null);
+
+  const activeMutation = mode === 'login' ? loginMutation : registerMutation;
+  const isBusy =
+    loginMutation.isPending || registerMutation.isPending || demoMutation.isPending;
+  const passwordValidLength = password.length >= 8;
+  const sessionExpired = searchParams.get('expired') === '1';
+
+  useEffect(() => {
+    if (!activeMutation.isPending) {
+      setSlowStart(false);
+      return;
+    }
+    const timer = window.setTimeout(() => setSlowStart(true), 3500);
+    return () => window.clearTimeout(timer);
+  }, [activeMutation.isPending]);
 
   if (isAuthenticated) {
     const from = (location.state as { from?: string } | null)?.from ?? '/dashboard';
     return <Navigate to={from} replace />;
   }
 
-  const activeMutation = mode === 'login' ? loginMutation : registerMutation;
-  const isBusy =
-    loginMutation.isPending || registerMutation.isPending || demoMutation.isPending;
-  const passwordValidLength = password.length >= 8;
-
   const switchMode = (nextMode: 'login' | 'register') => {
     if (nextMode === mode) return;
     setMode(nextMode);
+    setPassword('');
+    setShowPassword(false);
     loginMutation.reset();
     registerMutation.reset();
     demoMutation.reset();
+  };
+
+  const togglePasswordVisibility = () => {
+    setShowPassword((prev) => !prev);
+    requestAnimationFrame(() => {
+      passwordInputRef.current?.focus({ preventScroll: true });
+    });
   };
 
   const handleSubmit = async (e: FormEvent) => {
@@ -211,7 +233,8 @@ export function LoginPage() {
               </label>
               <div className="relative">
                 <LockKeyhole className="w-4 h-4 text-[var(--fg-muted)] pointer-events-none absolute left-3 top-1/2 -translate-y-1/2" />
-                <Input
+                <input
+                  ref={passwordInputRef}
                   id="password"
                   type={showPassword ? 'text' : 'password'}
                   required
@@ -220,11 +243,11 @@ export function LoginPage() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••"
-                  className="pl-9 pr-9 h-10"
+                  className="flex h-10 w-full rounded-lg border bg-[var(--bg)] pl-9 pr-9 py-1.5 text-sm text-[var(--fg)] placeholder:text-[var(--fg-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] disabled:cursor-not-allowed disabled:opacity-50"
                 />
                 <button
                   type="button"
-                  onClick={() => setShowPassword((prev) => !prev)}
+                  onClick={togglePasswordVisibility}
                   aria-label={showPassword ? 'Ocultar clave' : 'Mostrar clave'}
                   title={showPassword ? 'Ocultar clave' : 'Mostrar clave'}
                   className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded p-1 text-[var(--fg-muted)] hover:text-[var(--fg)] cursor-pointer"
@@ -232,27 +255,43 @@ export function LoginPage() {
                   {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 </button>
               </div>
-              {mode === 'register' && (
-                <p
-                  className={cn(
-                    'inline-flex items-center gap-1.5 text-[11px] transition-colors',
-                    passwordValidLength ? 'text-[var(--success)]' : 'text-[var(--fg-muted)]',
-                  )}
-                >
-                  <CheckCircle2 className="h-3 w-3 shrink-0" />
-                  <span>Mínimo 8 caracteres.</span>
-                </p>
-              )}
+              <div className="min-h-[18px] flex items-center">
+                {mode === 'register' && (
+                  <p
+                    className={cn(
+                      'inline-flex items-center gap-1.5 text-[11px] transition-colors',
+                      passwordValidLength ? 'text-[var(--success)]' : 'text-[var(--fg-muted)]',
+                    )}
+                  >
+                    <CheckCircle2 className="h-3 w-3 shrink-0" />
+                    <span>Mínimo 8 caracteres.</span>
+                  </p>
+                )}
+              </div>
             </div>
 
-            {errorMessage && (
-              <div
-                role="alert"
-                className="rounded-lg border border-[var(--danger)]/40 bg-[var(--danger)]/10 px-3 py-2 text-xs text-[var(--danger)]"
-              >
-                {errorMessage}
-              </div>
-            )}
+            {/* Slot reservado para errores, sesión expirada o aviso de arranque sin CLS */}
+            <div className="min-h-[38px] flex items-center" aria-live="polite">
+              {errorMessage ? (
+                <div
+                  role="alert"
+                  className="w-full rounded-lg border border-[var(--danger)]/40 bg-[var(--danger)]/10 px-3 py-2 text-xs text-[var(--danger)]"
+                >
+                  {errorMessage}
+                </div>
+              ) : slowStart ? (
+                <p className="text-[11px] text-[var(--fg-muted)]">
+                  Iniciando servidor, puede tardar unos segundos…
+                </p>
+              ) : sessionExpired ? (
+                <div
+                  role="status"
+                  className="w-full rounded-lg border border-[var(--warning)]/40 bg-[var(--warning)]/10 px-3 py-2 text-xs text-[var(--warning)]"
+                >
+                  Tu sesión expiró. Inicia sesión de nuevo.
+                </div>
+              ) : null}
+            </div>
 
             <Button type="submit" className="w-full h-10" disabled={isBusy}>
               {activeMutation.isPending

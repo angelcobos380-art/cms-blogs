@@ -47,6 +47,14 @@ export function normalizeApiError(error: unknown): NormalizedApiError {
     return { status, message: summary, fieldErrors };
   }
 
+  if (error.code === 'ECONNABORTED') {
+    return {
+      status: 0,
+      message: 'El servidor tardó demasiado en responder. Si está iniciando, inténtalo de nuevo.',
+      fieldErrors: [],
+    };
+  }
+
   if (status === 0) {
     return {
       status: 0,
